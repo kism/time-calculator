@@ -1,5 +1,5 @@
 import * as chrono from 'chrono-node'
-import { DateTime, FixedOffsetZone } from 'luxon'
+import { DateTime, FixedOffsetZone, type Zone } from 'luxon'
 
 export type Order = 'MDY' | 'DMY'
 export type Row = [label: string, value: string]
@@ -73,7 +73,7 @@ const EPOCH_UNITS: [name: string, ms: number, below: number][] = [
   ['nanoseconds', 1e-6, Number.POSITIVE_INFINITY],
 ]
 
-export function parse(input: string, order: Order, zone: string, now = new Date()): Parsed | null {
+export function parse(input: string, order: Order, zone: string | Zone, now = new Date()): Parsed | null {
   const s = input.trim()
   const lead = input.length - input.trimStart().length
   const all: [number, number] = [lead, lead + s.length]

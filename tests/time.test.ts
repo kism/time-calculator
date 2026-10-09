@@ -1,4 +1,4 @@
-import { DateTime } from 'luxon'
+import { DateTime, FixedOffsetZone } from 'luxon'
 import { describe, expect, it } from 'vitest'
 import { ABBREVIATIONS, describeZone, formats, parse } from '../src/time'
 
@@ -20,6 +20,11 @@ describe('parse', () => {
     expect(p?.dt.toISO()).toBe('2026-10-09T10:00:00.000+11:00')
     expect(p?.zoneAmbiguous).toBe(true)
     expect(p?.orderAmbiguous).toBe(false)
+  })
+
+  it('takes a fixed offset zone as the input zone', () => {
+    const p = parse('2026-10-09 10:00', 'MDY', FixedOffsetZone.instance(480), now)
+    expect(p?.dt.toISO()).toBe('2026-10-09T10:00:00.000+08:00')
   })
 
   it('treats a date alone as midnight', () => {
