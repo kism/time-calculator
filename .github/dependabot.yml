@@ -10,11 +10,21 @@ updates:
         patterns:
           - "*"
 
+  # Weekly so the time libraries stay current; the schedule is per ecosystem, so the rest of npm comes along.
+  # Releases under 14 days old are skipped. time-libraries comes first, as a dependency joins the first group that
+  # matches it; .github/workflows/dependabot-automerge.yml merges that group's minor and patch updates
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "quarterly"
+      interval: "weekly"
+    cooldown:
+      default-days: 14
     groups:
+      time-libraries:
+        patterns:
+          - "chrono-node"
+          - "luxon"
+          - "@types/luxon"
       npm:
         patterns:
           - "*"

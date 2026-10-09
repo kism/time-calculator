@@ -1,0 +1,66 @@
+---
+name: Dependabot auto-merge
+
+# Merges Dependabot's time-libraries group (chrono-node, luxon) once lint, build and tests pass on it. The repo can't
+# have branch protection, so GitHub's own auto-merge has no checks to wait for; this workflow runs them itself.
+# Major versions are left for a human.
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  check:
+    name: Lint, build & test
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    # Runs the updated packages' code, so it gets a read-only token that isn't left in .git/config
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+  merge:
+    name: Merge
+    needs: check
+    runs-on: ubuntu-latest
+    # Can write, but runs nothing from the pull request
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+
+      - name: Merge
+        if: >-
+          steps.metadata.outputs.dependency-group == 'time-libraries' &&
+          steps.metadata.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --squash --delete-branch "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
