@@ -1,4 +1,4 @@
-import { FixedOffsetZone } from 'luxon'
+import { FixedOffsetZone, IANAZone } from 'luxon'
 import { combobox } from './combobox'
 import { ABBREVIATIONS, formats, type Order, parse, type Section } from './time'
 
@@ -30,16 +30,17 @@ $('footer').append(
 // The browser's list can leave out UTC or the user's own zone if it's an alias (Asia/Calcutta)
 const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const zones = [...new Set([...Intl.supportedValuesOf('timeZone'), userZone, 'UTC'])].sort()
-combobox(
-  inZone,
-  zones.map((zone) => [zone]),
-)
-// Show in also takes abbreviations, after the locations, each labelled with its offset
+// Both zone boxes also take abbreviations, after the locations, each labelled with its offset
 const abbreviations = Object.keys(ABBREVIATIONS)
-combobox(outZone, [
+const zoneOptions = [
   ...zones.map((zone): [string] => [zone]),
   ...abbreviations.map((abbr): [string, string] => [abbr, FixedOffsetZone.instance(ABBREVIATIONS[abbr]).name]),
-])
+]
+combobox(inZone, zoneOptions)
+combobox(outZone, zoneOptions)
+// A name from either box as a Luxon zone: an abbreviation is its fixed offset
+const toZone = (name: string) =>
+  name in ABBREVIATIONS ? FixedOffsetZone.instance(ABBREVIATIONS[name]) : IANAZone.create(name)
 inZone.value = userZone
 let inZoneValue = userZone
 
@@ -48,8 +49,7 @@ function lookup(names: string[]): (box: HTMLInputElement) => string | undefined 
   const byLowerCase = new Map(names.map((name) => [name.toLowerCase(), name]))
   return (box) => byLowerCase.get(box.value.trim().toLowerCase())
 }
-const zoneOf = lookup(zones)
-const outZoneOf = lookup([...zones, ...abbreviations])
+const zoneOf = lookup([...zones, ...abbreviations])
 // Focusing a zone box empties it, its zone kept as the placeholder, so its list starts unfiltered. Leaving without
 // typing puts the zone back, otherwise the box is tidied to the zone in use: the last valid one, or empty (= the
 // input's zone) for Show in
@@ -67,7 +67,7 @@ for (const box of [inZone, outZone]) {
   box.addEventListener('blur', () => {
     box.placeholder = placeholder
     if (!edited) box.value = saved
-    else box.value = box === inZone ? inZoneValue : (outZoneOf(outZone) ?? '')
+    else box.value = box === inZone ? inZoneValue : (zoneOf(outZone) ?? '')
     if (box === outZone) update() // refreshes Show in's placeholder
   })
 }
@@ -109,7 +109,8 @@ input.addEventListener('scroll', () => {
 
 function update(): void {
   inZoneValue = zoneOf(inZone) ?? inZoneValue
-  const parsed = parse(input.value, order.value as Order, inZoneValue)
+  const inputZone = toZone(inZoneValue)
+  const parsed = parse(input.value, order.value as Order, inputZone)
   const [start, end] = parsed?.understood ?? [0, 0]
   highlight(start, end)
   orderBox.hidden = !parsed?.orderAmbiguous
@@ -119,11 +120,13 @@ function update(): void {
     render([['', [['Error', parsed?.dt.invalidExplanation ?? "Couldn't understand that as a time"]]]])
     return
   }
-  outZone.placeholder = `Input timezone (${parsed.zoneLabel ?? parsed.dt.zoneName})`
-  const out = outZoneOf(outZone)
-  const abbr = out && out in ABBREVIATIONS ? out : undefined
-  const dt = !out ? parsed.dt : parsed.dt.setZone(abbr ? FixedOffsetZone.instance(ABBREVIATIONS[abbr]) : out)
-  const sections = formats(dt, undefined, out ? abbr : parsed.zoneLabel)
+  // An abbreviation names its fixed offset, whether the input wrote it or it was picked as the input zone
+  const inLabel =
+    parsed.zoneLabel ?? (inZoneValue in ABBREVIATIONS && parsed.dt.zone.equals(inputZone) ? inZoneValue : undefined)
+  outZone.placeholder = `Input timezone (${inLabel ?? parsed.dt.zoneName})`
+  const out = zoneOf(outZone)
+  const dt = out ? parsed.dt.setZone(toZone(out)) : parsed.dt
+  const sections = formats(dt, undefined, out ? (out in ABBREVIATIONS ? out : undefined) : inLabel)
   sections[0][1].unshift(['Understood', parsed.text])
   render(sections)
 }
