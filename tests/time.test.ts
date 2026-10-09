@@ -48,20 +48,14 @@ describe('parse', () => {
 
   it('guesses epoch units by magnitude', () => {
     const at = '2026-10-09T12:00:00.000Z'
-    for (const [n, unit] of [
-      ['1791547200', 'seconds'],
-      ['1791547200000', 'milliseconds'],
-      ['1791547200000000', 'microseconds'],
-      ['1791547200000000000', 'nanoseconds'],
-    ]) {
-      const p = parse(n, 'MDY', 'UTC', now)
-      expect(p?.text).toBe(`Unix ${unit}`)
-      expect(p?.dt.toISO()).toBe(at)
+    // seconds, milliseconds, microseconds, nanoseconds
+    for (const n of ['1791547200', '1791547200000', '1791547200000000', '1791547200000000000']) {
+      expect([n, iso(n, 'MDY', 'UTC')]).toEqual([n, at])
     }
   })
 
-  it('reads empty as now and relative phrases from now', () => {
-    expect(iso('', 'MDY', 'UTC')).toBe('2026-10-09T12:00:00.000Z')
+  it('reads relative phrases from now, and nothing from an empty box', () => {
+    expect(parse('  ', 'MDY', 'UTC', now)).toBeNull()
     expect(iso('tomorrow at 5pm', 'MDY', 'UTC')).toBe('2026-10-10T17:00:00.000Z')
   })
 

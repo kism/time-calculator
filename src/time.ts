@@ -58,7 +58,6 @@ export const ABBREVIATIONS: Record<string, number> = {
 
 export interface Parsed {
   dt: DateTime // in the input's own zone: its offset if it had one, else the chosen input zone
-  text: string // the part of the input that was understood, or how a bare number was read
   orderAmbiguous: boolean // DD/MM and MM/DD give different dates
   zoneAmbiguous: boolean // no offset or abbreviation, so the input zone was assumed
   understood: [start: number, end: number] // the range of the input the parser used; the rest was ignored
@@ -66,33 +65,25 @@ export interface Parsed {
 }
 
 // ponytail: a bare number's unit is guessed by magnitude; seconds stay below 1e11 until the year 5138
-const EPOCH_UNITS: [name: string, ms: number, below: number][] = [
-  ['seconds', 1e3, 1e11],
-  ['milliseconds', 1, 1e14],
-  ['microseconds', 1e-3, 1e17],
-  ['nanoseconds', 1e-6, Number.POSITIVE_INFINITY],
+// Seconds, milliseconds, microseconds, nanoseconds
+const EPOCH_UNITS: [ms: number, below: number][] = [
+  [1e3, 1e11],
+  [1, 1e14],
+  [1e-3, 1e17],
+  [1e-6, Number.POSITIVE_INFINITY],
 ]
 
 export function parse(input: string, order: Order, zone: string | Zone, now = new Date()): Parsed | null {
   const s = input.trim()
   const lead = input.length - input.trimStart().length
   const all: [number, number] = [lead, lead + s.length]
-  if (!s) {
-    return {
-      dt: DateTime.fromJSDate(now, { zone }),
-      text: 'now',
-      orderAmbiguous: false,
-      zoneAmbiguous: false,
-      understood: all,
-    }
-  }
+  if (!s) return null
 
   if (/^-?\d+(\.\d+)?$/.test(s)) {
     const n = Number(s)
-    const [unit, ms] = EPOCH_UNITS.find(([, , below]) => Math.abs(n) < below) ?? EPOCH_UNITS[0]
+    const [ms] = EPOCH_UNITS.find(([, below]) => Math.abs(n) < below) ?? EPOCH_UNITS[0]
     return {
       dt: DateTime.fromMillis(n * ms, { zone }),
-      text: `Unix ${unit}`,
       orderAmbiguous: false,
       zoneAmbiguous: false,
       understood: all,
@@ -138,7 +129,6 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
   const start = lead + result.index
   return {
     dt,
-    text: result.text,
     orderAmbiguous,
     zoneAmbiguous: offset === null,
     understood: [start, start + result.text.length],
