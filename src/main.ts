@@ -116,6 +116,11 @@ function update(): void {
   orderBox.hidden = !parsed?.orderAmbiguous
   zoneBox.hidden = !parsed?.zoneAmbiguous
   ambiguity.hidden = orderBox.hidden && zoneBox.hidden
+  // An empty box shows nothing, not an error
+  if (!input.value.trim()) {
+    render([])
+    return
+  }
   if (!parsed?.dt.isValid) {
     render([['', [['Error', parsed?.dt.invalidExplanation ?? "Couldn't understand that as a time"]]]])
     return
@@ -127,7 +132,6 @@ function update(): void {
   const out = zoneOf(outZone)
   const dt = out ? parsed.dt.setZone(toZone(out)) : parsed.dt
   const sections = formats(dt, undefined, out ? (out in ABBREVIATIONS ? out : undefined) : inLabel)
-  sections[0][1].unshift(['Understood', parsed.text])
   render(sections)
 }
 
