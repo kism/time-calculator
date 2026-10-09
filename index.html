@@ -135,10 +135,19 @@
       /* One grid for every labelled box, so the boxes line up */
       #form {
         display: grid;
-        grid-template-columns: max-content minmax(0, 32em);
+        /* The empty third column lets the rule run the page's full width */
+        grid-template-columns: max-content minmax(0, 32em) 1fr;
         gap: 0.5em 0.75em;
         align-items: center;
         margin-bottom: 1rem;
+      }
+      #form label {
+        grid-column: 1;
+      }
+      #entry,
+      #form select,
+      .combo {
+        grid-column: 2;
       }
       #form div:not([hidden]) {
         display: contents;
@@ -149,6 +158,13 @@
       }
       #form select {
         justify-self: start;
+      }
+      /* Splits the input from Show in, edge to edge like the footer's top border */
+      #form hr {
+        grid-column: 1 / -1;
+        margin: 0.25em -1rem;
+        border: 0;
+        border-top: 1px solid var(--line);
       }
       #ambiguity {
         grid-column: 1 / -1;
@@ -254,6 +270,7 @@
         <label for="in-zone">Timezone</label>
         <span class="combo"><input id="in-zone" autocomplete="off" spellcheck="false" /></span>
       </div>
+      <hr />
       <label for="out-zone">Show in</label>
       <span class="combo"><input id="out-zone" autocomplete="off" spellcheck="false" /></span>
     </div>
