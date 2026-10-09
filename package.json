@@ -12,8 +12,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
-    "@types/luxon": "3.7.5",
-    "@types/node": "26.6.2",
+    "@types/luxon": "3.7.6",
+    "@types/node": "26.6.4",
     "@vitest/coverage-v8": "^5.0.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.3",
@@ -24,7 +24,7 @@
     "fsevents@2.3.3": true
   },
   "dependencies": {
-    "chrono-node": "2.10.1",
+    "chrono-node": "2.10.2",
     "luxon": "3.7.2"
   }
 }
