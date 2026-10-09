@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // Intl.supportedValuesOf (the timezone list) is ES2022: Chrome 99, Firefox 93, Safari 15.4
+    "lib": ["ES2022", "DOM"],
+    "types": ["vite/client", "node"],
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "vite.config.ts"]
+}

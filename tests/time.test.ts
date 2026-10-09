@@ -1,0 +1,137 @@
+import { DateTime } from 'luxon'
+import { describe, expect, it } from 'vitest'
+import { ABBREVIATIONS, describeZone, formats, parse } from '../src/time'
+
+const now = new Date('2026-10-09T12:00:00Z')
+const iso = (input: string, order: 'MDY' | 'DMY' = 'MDY', zone = 'Australia/Sydney') =>
+  parse(input, order, zone, now)?.dt.toISO()
+
+describe('parse', () => {
+  it('reads an offset and needs no zone', () => {
+    const p = parse('2026-10-09T10:00:00Z', 'MDY', 'Australia/Sydney', now)
+    expect(p?.dt.toISO()).toBe('2026-10-09T10:00:00.000Z')
+    expect(p?.zoneAmbiguous).toBe(false)
+    expect(iso('Fri, 09 Oct 2026 10:00:00 +0200')).toBe('2026-10-09T10:00:00.000+02:00')
+    expect(iso('9 Oct 2026 10:00 EST')).toBe('2026-10-09T10:00:00.000-05:00')
+  })
+
+  it('puts a bare wall time in the input zone and flags it', () => {
+    const p = parse('2026-10-09 10:00', 'MDY', 'Australia/Sydney', now)
+    expect(p?.dt.toISO()).toBe('2026-10-09T10:00:00.000+11:00')
+    expect(p?.zoneAmbiguous).toBe(true)
+    expect(p?.orderAmbiguous).toBe(false)
+  })
+
+  it('treats a date alone as midnight', () => {
+    expect(iso('2026-10-09', 'MDY', 'UTC')).toBe('2026-10-09T00:00:00.000Z')
+  })
+
+  it('flags and resolves DD/MM vs MM/DD', () => {
+    expect(parse('10/09/2026', 'MDY', 'UTC', now)?.orderAmbiguous).toBe(true)
+    expect(iso('10/09/2026', 'MDY', 'UTC')).toBe('2026-10-09T00:00:00.000Z')
+    expect(iso('10/09/2026', 'DMY', 'UTC')).toBe('2026-09-10T00:00:00.000Z')
+    expect(iso('10.09.2026 14:30', 'DMY', 'UTC')).toBe('2026-09-10T14:30:00.000Z')
+  })
+
+  it("doesn't flag an order only one reading allows", () => {
+    for (const order of ['MDY', 'DMY'] as const) {
+      const p = parse('13/01/2026', order, 'UTC', now)
+      expect(p?.orderAmbiguous).toBe(false)
+      expect(p?.dt.toISODate()).toBe('2026-01-13')
+    }
+  })
+
+  it('guesses epoch units by magnitude', () => {
+    const at = '2026-10-09T12:00:00.000Z'
+    for (const [n, unit] of [
+      ['1791547200', 'seconds'],
+      ['1791547200000', 'milliseconds'],
+      ['1791547200000000', 'microseconds'],
+      ['1791547200000000000', 'nanoseconds'],
+    ]) {
+      const p = parse(n, 'MDY', 'UTC', now)
+      expect(p?.text).toBe(`Unix ${unit}`)
+      expect(p?.dt.toISO()).toBe(at)
+    }
+  })
+
+  it('reads empty as now and relative phrases from now', () => {
+    expect(iso('', 'MDY', 'UTC')).toBe('2026-10-09T12:00:00.000Z')
+    expect(iso('tomorrow at 5pm', 'MDY', 'UTC')).toBe('2026-10-10T17:00:00.000Z')
+  })
+
+  it('reports which part of the input it understood', () => {
+    expect(parse('2022-01-01 asdfasdf', 'MDY', 'UTC', now)?.understood).toEqual([0, 10])
+    expect(parse('  asdf 2022-01-01T10:00:00Z ', 'MDY', 'UTC', now)?.understood).toEqual([7, 27])
+    expect(parse(' 1791547200 ', 'MDY', 'UTC', now)?.understood).toEqual([1, 11])
+  })
+
+  it('keeps phrases relative to now exact, in the input zone', () => {
+    for (const [input, at] of [
+      ['now', '2026-10-09T23:00:00.000+11:00'],
+      ['in 2 hours', '2026-10-10T01:00:00.000+11:00'],
+      ['5 minutes ago', '2026-10-09T22:55:00.000+11:00'],
+    ]) {
+      const p = parse(input, 'MDY', 'Australia/Sydney', now)
+      expect([input, p?.dt.toISO(), p?.dt.zoneName, p?.zoneAmbiguous]).toEqual([input, at, 'Australia/Sydney', false])
+    }
+  })
+
+  it("reads tomorrow in the input zone's day", () => {
+    // 14:00 UTC on the 9th is already 01:00 on the 10th in Sydney
+    const p = parse('tomorrow at 5pm', 'MDY', 'Australia/Sydney', new Date('2026-10-09T14:00:00Z'))
+    expect(p?.dt.toISO()).toBe('2026-10-11T17:00:00.000+11:00')
+  })
+
+  it('rejects nonsense', () => {
+    expect(parse('banana', 'MDY', 'UTC', now)).toBeNull()
+  })
+})
+
+describe('ABBREVIATIONS', () => {
+  it('agrees with how the input reads each abbreviation chrono knows', () => {
+    const disagree = Object.entries(ABBREVIATIONS).flatMap(([abbr, minutes]) => {
+      const p = parse(`2026-01-15 10:00 ${abbr}`, 'MDY', 'UTC', now)
+      return p && !p.zoneAmbiguous && p.dt.offset !== minutes ? [[abbr, minutes, p.dt.offset]] : []
+    })
+    expect(disagree).toEqual([])
+  })
+})
+
+describe('describeZone', () => {
+  const at = (zone: string) => DateTime.fromISO('2021-01-01T03:30:00Z').setZone(zone)
+  it('names a location with its abbreviation and offset', () => {
+    expect(describeZone(at('Australia/Sydney'))).toBe('Australia/Sydney (AEDT, UTC+11:00)')
+    expect(describeZone(at('Australia/Perth'))).toBe('Australia/Perth (AWST, UTC+08:00)')
+    expect(describeZone(at('Asia/Kolkata'))).toBe('Asia/Kolkata (IST, UTC+05:30)')
+  })
+
+  it('names a fixed offset by its label, or the offset alone', () => {
+    expect(describeZone(at('UTC+11'), 'AEDT')).toBe('AEDT (UTC+11:00)')
+    expect(describeZone(at('UTC+2'))).toBe('UTC+02:00')
+    expect(describeZone(at('UTC'))).toBe('UTC')
+  })
+
+  it('keeps the abbreviation the input was given in', () => {
+    const p = parse('2021-01-01 11:30am AWST', 'MDY', 'UTC', now)
+    if (!p) throw new Error('unparsed')
+    expect(p.zoneLabel).toBe('AWST')
+    expect(describeZone(p.dt, p.zoneLabel)).toBe('AWST (UTC+08:00)')
+    expect(parse('2021-01-01T11:30:00+08:00', 'MDY', 'UTC', now)?.zoneLabel).toBeUndefined()
+  })
+})
+
+describe('formats', () => {
+  it('formats one instant every way', () => {
+    const dt = DateTime.fromISO('2026-10-09T10:00:00+02:00', { setZone: true })
+    const rows = Object.fromEntries(formats(dt, dt.plus({ hours: 2 })).flatMap(([, rows]) => rows))
+    expect(rows['ISO 8601 UTC']).toBe('2026-10-09T08:00:00.000Z')
+    expect(rows['RFC 2822']).toBe('Fri, 09 Oct 2026 10:00:00 +0200')
+    expect(rows.HTTP).toBe('Fri, 09 Oct 2026 08:00:00 GMT')
+    expect(rows['Unix seconds']).toBe('1791532800')
+    expect(rows['DD/MM/YYYY']).toBe('09/10/2026 10:00:00')
+    expect(rows['ISO week date']).toBe('2026-W41-5')
+    expect(rows['Ordinal date']).toBe('2026-282')
+    expect(rows.Relative).toBe('2 hours ago')
+  })
+})
