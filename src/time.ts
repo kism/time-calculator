@@ -1,0 +1,196 @@
+import * as chrono from 'chrono-node'
+import { DateTime, FixedOffsetZone } from 'luxon'
+
+export type Order = 'MDY' | 'DMY'
+export type Row = [label: string, value: string]
+export type Section = [title: string, rows: Row[]]
+
+// Timezone abbreviations for Show in, as minutes east of UTC. Generated once (the browser takes ~300ms) from the short
+// names en-US/GB/AU/NZ/IN/CA/ZA/SG give each IANA zone in January and July; IST is India's, as chrono reads it
+export const ABBREVIATIONS: Record<string, number> = {
+  ACDT: 630,
+  ACST: 570,
+  ACWST: 525,
+  ADT: -180,
+  AEDT: 660,
+  AEST: 600,
+  AKDT: -480,
+  AKST: -540,
+  AST: -240,
+  AWST: 480,
+  BST: 60,
+  CAT: 120,
+  CDT: -300,
+  CEST: 120,
+  CET: 60,
+  CHADT: 825,
+  CHAST: 765,
+  CST: -360,
+  EAT: 180,
+  EDT: -240,
+  EEST: 180,
+  EET: 120,
+  EST: -300,
+  GST: 240,
+  HADT: -540,
+  HAST: -600,
+  HST: -600,
+  IST: 330,
+  LHDT: 660,
+  LHST: 630,
+  MDT: -360,
+  MST: -420,
+  MYT: 480,
+  NDT: -150,
+  NST: -210,
+  NZDT: 780,
+  NZST: 720,
+  PDT: -420,
+  PMDT: -120,
+  PMST: -180,
+  PST: -480,
+  SAST: 120,
+  SGT: 480,
+  WAT: 60,
+  WEST: 60,
+  WET: 0,
+}
+
+export interface Parsed {
+  dt: DateTime // in the input's own zone: its offset if it had one, else the chosen input zone
+  text: string // the part of the input that was understood, or how a bare number was read
+  orderAmbiguous: boolean // DD/MM and MM/DD give different dates
+  zoneAmbiguous: boolean // no offset or abbreviation, so the input zone was assumed
+  understood: [start: number, end: number] // the range of the input the parser used; the rest was ignored
+  zoneLabel?: string // the abbreviation the input gave its offset with, as Luxon only knows it as UTC+8
+}
+
+// ponytail: a bare number's unit is guessed by magnitude; seconds stay below 1e11 until the year 5138
+const EPOCH_UNITS: [name: string, ms: number, below: number][] = [
+  ['seconds', 1e3, 1e11],
+  ['milliseconds', 1, 1e14],
+  ['microseconds', 1e-3, 1e17],
+  ['nanoseconds', 1e-6, Number.POSITIVE_INFINITY],
+]
+
+export function parse(input: string, order: Order, zone: string, now = new Date()): Parsed | null {
+  const s = input.trim()
+  const lead = input.length - input.trimStart().length
+  const all: [number, number] = [lead, lead + s.length]
+  if (!s) {
+    return {
+      dt: DateTime.fromJSDate(now, { zone }),
+      text: 'now',
+      orderAmbiguous: false,
+      zoneAmbiguous: false,
+      understood: all,
+    }
+  }
+
+  if (/^-?\d+(\.\d+)?$/.test(s)) {
+    const n = Number(s)
+    const [unit, ms] = EPOCH_UNITS.find(([, , below]) => Math.abs(n) < below) ?? EPOCH_UNITS[0]
+    return {
+      dt: DateTime.fromMillis(n * ms, { zone }),
+      text: `Unix ${unit}`,
+      orderAmbiguous: false,
+      zoneAmbiguous: false,
+      understood: all,
+    }
+  }
+
+  // chrono's en parser reads 10/09 as MM/DD, en.GB as DD/MM; everything else they read the same
+  // The abbreviation table overrides chrono's own, which reads Newfoundland's NST and NDT an hour off
+  // The reference is now in the input zone, so "tomorrow" is the input zone's tomorrow
+  const options = { timezones: ABBREVIATIONS }
+  const ref = { instant: now, timezone: DateTime.fromJSDate(now, { zone }).offset }
+  const us = chrono.en.parse(s, ref, options)[0]
+  const gb = chrono.en.GB.parse(s, ref, options)[0]
+  const result = order === 'DMY' ? (gb ?? us) : (us ?? gb)
+  if (!result) return null
+  const c = result.start
+  const offset = c.isCertain('timezoneOffset') ? c.get('timezoneOffset') : null
+  // "now", "in 5 minutes" and "2 hours ago" come back with the reference's offset marked certain. Parsing again with
+  // the reference a minute off tells them apart from a written offset: theirs moves with it. They're exact instants,
+  // shown in the input zone
+  const parser = result === gb ? chrono.en.GB : chrono.en
+  const moved = parser.parse(result.text, { ...ref, timezone: ref.timezone + 1 }, options)[0]?.start
+  const fromNow = offset !== null && moved?.get('timezoneOffset') !== offset
+  // A date without a time means midnight, not chrono's implied noon
+  const timed = c.isCertain('hour')
+  const time = (k: 'hour' | 'minute' | 'second' | 'millisecond') => (timed ? (c.get(k) ?? 0) : 0)
+  const dt = fromNow
+    ? DateTime.fromJSDate(c.date(), { zone })
+    : DateTime.fromObject(
+        {
+          year: c.get('year') ?? undefined,
+          month: c.get('month') ?? undefined,
+          day: c.get('day') ?? undefined,
+          hour: time('hour'),
+          minute: time('minute'),
+          second: time('second'),
+          millisecond: time('millisecond'),
+        },
+        { zone: offset === null ? zone : FixedOffsetZone.instance(offset) },
+      )
+  const orderAmbiguous =
+    !!us && !!gb && (us.start.get('month') !== gb.start.get('month') || us.start.get('day') !== gb.start.get('day'))
+  const start = lead + result.index
+  return {
+    dt,
+    text: result.text,
+    orderAmbiguous,
+    zoneAmbiguous: offset === null,
+    understood: [start, start + result.text.length],
+    zoneLabel: fromNow
+      ? undefined
+      : result.text.match(/\b[A-Z]{2,5}\b/g)?.find((word) => ABBREVIATIONS[word] === offset),
+  }
+}
+
+// The locales ABBREVIATIONS came from; Luxon's offsetNameShort in the browser's locale is often just GMT+11
+const ABBREVIATION_LOCALES = ['en-US', 'en-GB', 'en-AU', 'en-NZ', 'en-IN', 'en-CA', 'en-ZA', 'en-SG']
+
+// "Australia/Sydney (AEDT, UTC+11:00)" for a location; a fixed offset has only the label it was picked or parsed with
+export function describeZone(dt: DateTime, label?: string): string {
+  const offset = `UTC${dt.toFormat('ZZ')}`
+  if (dt.zone.type !== 'iana') return label ? `${label} (${offset})` : dt.offset ? offset : 'UTC'
+  const abbr = ABBREVIATION_LOCALES.map((locale) => dt.setLocale(locale).offsetNameShort).find(
+    (name) => name && !/^(GMT|UTC)/.test(name),
+  )
+  return `${dt.zoneName} (${abbr ? `${abbr}, ` : ''}${offset})`
+}
+
+export function formats(dt: DateTime, now: DateTime = DateTime.now(), zoneLabel?: string): Section[] {
+  return [
+    [
+      'Human',
+      [
+        ['Readable', dt.toLocaleString(DateTime.DATETIME_HUGE_WITH_SECONDS)],
+        ['DD/MM/YYYY', dt.toFormat('dd/MM/yyyy HH:mm:ss')],
+        ['MM/DD/YYYY 🤮', dt.toFormat('MM/dd/yyyy hh:mm:ss a')],
+        ['Relative', dt.toRelative({ base: now }) ?? ''],
+        ['Timezone', describeZone(dt, zoneLabel)],
+      ],
+    ],
+    [
+      'Standardised',
+      [
+        ['ISO 8601', dt.toISO() ?? ''],
+        ['ISO 8601 UTC', dt.toUTC().toISO() ?? ''],
+        ['RFC 2822', dt.toRFC2822() ?? ''],
+        ['HTTP', dt.toHTTP() ?? ''],
+        ['ISO week date', dt.toISOWeekDate() ?? ''],
+        ['Ordinal date', dt.toFormat('yyyy-ooo')],
+      ],
+    ],
+    [
+      'Programming',
+      [
+        ['Unix seconds', String(Math.floor(dt.toSeconds()))],
+        ['Unix milliseconds', String(dt.toMillis())],
+        ['SQL', dt.toSQL() ?? ''],
+      ],
+    ],
+  ]
+}
