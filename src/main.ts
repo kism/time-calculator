@@ -1,6 +1,7 @@
 import { FixedOffsetZone, IANAZone } from 'luxon'
 import { combobox } from './combobox'
 import './dweet'
+import './js1k'
 import { ABBREVIATIONS, formats, type Order, parse, type Section } from './time'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

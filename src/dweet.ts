@@ -72,3 +72,6 @@ function frame(ms: number): void {
   )
 }
 requestAnimationFrame(frame)
+
+// A module, so its names stay its own
+export {}
