@@ -1,5 +1,7 @@
 import { FixedOffsetZone, IANAZone } from 'luxon'
 import { combobox } from './combobox'
+import './dweet'
+import './js1k'
 import { ABBREVIATIONS, formats, type Order, parse, type Section } from './time'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -26,6 +28,31 @@ $('footer').append(
     date ? ` (released ${date})` : '',
   ]),
 )
+
+// The header's buttons step through the themes, remembered between visits
+const themes = [...document.querySelectorAll<HTMLStyleElement>('style.theme')]
+function showTheme(i: number): void {
+  const n = (i + themes.length) % themes.length
+  themes.forEach((style, j) => {
+    style.media = j === n ? 'all' : 'not all'
+  })
+  // Its name between the buttons, linked to where it's from if it's someone else's
+  const { name, href } = themes[n].dataset
+  $('theme-name').replaceChildren(
+    href ? Object.assign(document.createElement('a'), { href, textContent: name }) : (name ?? ''),
+  )
+  try {
+    localStorage.setItem('theme', String(n))
+  } catch {}
+}
+const currentTheme = () => themes.findIndex((style) => style.media === 'all')
+let saved = 0
+try {
+  saved = Number(localStorage.getItem('theme')) || 0
+} catch {}
+showTheme(saved)
+$('prev-theme').addEventListener('click', () => showTheme(currentTheme() - 1))
+$('next-theme').addEventListener('click', () => showTheme(currentTheme() + 1))
 
 // The browser's list can leave out UTC or the user's own zone if it's an alias (Asia/Calcutta)
 const userZone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -76,7 +103,7 @@ for (const box of [inZone, outZone]) {
 function render(sections: Section[]): void {
   results.textContent = ''
   for (const [title, rows] of sections) {
-    const table = results.appendChild(document.createElement('table'))
+    const table = results.appendChild(Object.assign(document.createElement('table'), { border: '1' }))
     if (title) table.createCaption().textContent = title
     for (const [label, value] of rows) {
       const tr = table.insertRow()
