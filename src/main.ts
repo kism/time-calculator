@@ -42,13 +42,14 @@ function showTheme(i: number): void {
     href ? Object.assign(document.createElement('a'), { href, textContent: name }) : (name ?? ''),
   )
   try {
-    localStorage.setItem('theme', String(n))
+    // biome-ignore lint/suspicious/noDocumentCookie: cookieStore is async, so the saved theme would flash in late
+    document.cookie = `theme=${n}; max-age=31536000; path=/; SameSite=Lax`
   } catch {}
 }
 const currentTheme = () => themes.findIndex((style) => style.media === 'all')
 let saved = 0
 try {
-  saved = Number(localStorage.getItem('theme')) || 0
+  saved = Number(document.cookie.match(/(?:^|; )theme=(\d+)/)?.[1]) || 0
 } catch {}
 showTheme(saved)
 $('prev-theme').addEventListener('click', () => showTheme(currentTheme() - 1))
