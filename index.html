@@ -21,6 +21,14 @@
         align-items: center;
         gap: 0.5rem;
       }
+      /* Fixed widths, wide enough for the longest name, so the selector doesn't jump about as the themes change */
+      #theme-name {
+        width: 8rem;
+        text-align: center;
+      }
+      header button {
+        width: 2rem;
+      }
       /* The dwitter and js1k themes' backgrounds (dweet.ts, js1k.ts), filling the window behind everything */
       #dweet,
       #js1k {
