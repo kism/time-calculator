@@ -100,8 +100,8 @@ for (const box of [inZone, outZone]) {
   })
 }
 
-// A captioned table per section; an untitled one (the error) has no caption
-function render(sections: Section[]): void {
+// A captioned table per section; an untitled one (the error) has no caption. The row in the input's format is marked
+function render(sections: Section[], format?: string): void {
   results.textContent = ''
   for (const [title, rows] of sections) {
     const table = results.appendChild(Object.assign(document.createElement('table'), { border: '1' }))
@@ -109,7 +109,9 @@ function render(sections: Section[]): void {
     for (const [label, value] of rows) {
       const tr = table.insertRow()
       tr.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: label }))
-      tr.insertCell().textContent = value
+      const td = tr.insertCell()
+      if (label === format) td.append(Object.assign(document.createElement('mark'), { textContent: value }))
+      else td.textContent = value
     }
   }
 }
@@ -160,7 +162,7 @@ function update(): void {
   const out = zoneOf(outZone)
   const dt = out ? parsed.dt.setZone(toZone(out)) : parsed.dt
   const sections = formats(dt, undefined, out ? (out in ABBREVIATIONS ? out : undefined) : inLabel)
-  render(sections)
+  render(sections, parsed.format)
 }
 
 for (const el of [input, order, inZone, outZone]) el.addEventListener('input', update)

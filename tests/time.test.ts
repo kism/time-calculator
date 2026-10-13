@@ -85,6 +85,26 @@ describe('parse', () => {
   it('rejects nonsense', () => {
     expect(parse('banana', 'MDY', 'UTC', now)).toBeNull()
   })
+
+  it('recognises the format of each row it can read back', () => {
+    const dt = DateTime.fromISO('2026-10-09T10:00:00+11:00', { setZone: true })
+    const recognised = formats(dt, DateTime.fromJSDate(now)).flatMap(([, rows]) =>
+      rows.map(([label, value]) => [label, parse(value, label.startsWith('DD') ? 'DMY' : 'MDY', 'UTC', now)?.format]),
+    )
+    expect(recognised.filter(([label, format]) => label === format).map(([label]) => label)).toEqual([
+      'DD/MM/YYYY',
+      'MM/DD/YYYY 🤮',
+      'Relative',
+      'ISO 8601',
+      'ISO 8601 UTC',
+      'RFC 2822',
+      'HTTP',
+      'Unix seconds',
+      'Unix milliseconds',
+      'SQL',
+    ])
+    expect(parse('next friday', 'MDY', 'UTC', now)?.format).toBeUndefined()
+  })
 })
 
 describe('ABBREVIATIONS', () => {
