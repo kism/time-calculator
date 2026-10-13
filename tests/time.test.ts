@@ -92,6 +92,7 @@ describe('parse', () => {
       rows.map(([label, value]) => [label, parse(value, label.startsWith('DD') ? 'DMY' : 'MDY', 'UTC', now)?.format]),
     )
     expect(recognised.filter(([label, format]) => label === format).map(([label]) => label)).toEqual([
+      'Readable',
       'DD/MM/YYYY',
       'MM/DD/YYYY 🤮',
       'Relative',
@@ -103,7 +104,8 @@ describe('parse', () => {
       'Unix milliseconds',
       'SQL',
     ])
-    expect(parse('next friday', 'MDY', 'UTC', now)?.format).toBeUndefined()
+    expect(parse('june 23, 2024', 'MDY', 'UTC', now)?.format).toBe('Readable')
+    expect(parse('tomorrow at 5pm', 'MDY', 'UTC', now)?.format).toBe('Relative')
   })
 })
 
