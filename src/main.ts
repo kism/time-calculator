@@ -109,9 +109,7 @@ function render(sections: Section[], format?: string): void {
     for (const [label, value] of rows) {
       const tr = table.insertRow()
       tr.append(Object.assign(document.createElement('th'), { scope: 'row', textContent: label }))
-      const td = tr.insertCell()
-      if (label === format) td.append(Object.assign(document.createElement('mark'), { textContent: value }))
-      else td.textContent = value
+      Object.assign(tr.insertCell(), { textContent: value, className: label === format ? 'recognised' : '' })
     }
   }
 }

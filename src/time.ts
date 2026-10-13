@@ -75,7 +75,7 @@ const EPOCH_UNITS: [ms: number, below: number, format?: string][] = [
 ]
 
 // The formats() rows whose output Luxon can read back strictly, tried in order: HTTP is also valid RFC 2822.
-// ponytail: Readable and Timezone aren't recognised, and the week and ordinal dates chrono can't read
+// ponytail: Timezone isn't recognised, nor the week and ordinal dates chrono can't read
 const STRICT_FORMATS: [format: string, test: (s: string) => boolean][] = [
   ['ISO 8601 UTC', (s) => /Z$/i.test(s) && DateTime.fromISO(s).isValid],
   ['ISO 8601', (s) => DateTime.fromISO(s).isValid],
@@ -140,13 +140,16 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
     !!us && !!gb && (us.start.get('month') !== gb.start.get('month') || us.start.get('day') !== gb.start.get('day'))
   const start = lead + result.index
   const slashed = /^\d{1,2}\/\d{1,2}\/\d{4}\b/.test(result.text)
+  // Anything else chrono read is human: relative if it's from a casual word, like "tomorrow at 5pm" or "next friday"
+  // ponytail: a word list, so "noon" or "june 23" read as Readable though they're relative to today
   const format = fromNow
     ? 'Relative'
     : slashed
       ? parser === chrono.en.GB
         ? 'DD/MM/YYYY'
         : 'MM/DD/YYYY 🤮'
-      : STRICT_FORMATS.find(([, test]) => test(result.text))?.[0]
+      : (STRICT_FORMATS.find(([, test]) => test(result.text))?.[0] ??
+        (/\b(now|today|tonight|tomorrow|yesterday|ago|next|last|this)\b/i.test(result.text) ? 'Relative' : 'Readable'))
   return {
     dt,
     orderAmbiguous,
