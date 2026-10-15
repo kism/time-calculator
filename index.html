@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <title>Time converter</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta http-equiv="X-Clacks-Overhead" content="GNU Terry Pratchett" />
     <script type="module" src="/src/main.ts"></script>
     <style>
@@ -28,6 +28,12 @@
       }
       header button {
         width: 2rem;
+      }
+      /* viewport-fit=cover lets the backgrounds reach under Safari's toolbar and the home indicator rather than stopping
+         at a strip of flat colour; this keeps the page itself clear of the notch and home indicator. On html, as the
+         themes all set body's padding */
+      html {
+        padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       }
       /* The dwitter and js1k themes' backgrounds (dweet.ts, js1k.ts), filling the window behind everything */
       #dweet,
