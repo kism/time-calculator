@@ -37,7 +37,8 @@
         inset: 0;
         z-index: -1;
         width: 100%;
-        height: 100%;
+        /* The large viewport, so it carries on under mobile Safari's toolbars instead of stopping where they start and moving as they collapse */
+        height: 100lvh;
       }
       /* The row in the input's format (main.ts), in system colours so every theme gets it */
       td.recognised {
