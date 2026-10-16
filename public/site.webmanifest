@@ -1,0 +1,6 @@
+{
+  "name": "Time converter",
+  "short_name": "Time",
+  "icons": [{ "src": "/favicon.png", "sizes": "128x128", "type": "image/png" }],
+  "display": "standalone"
+}
