@@ -2,24 +2,27 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-A static, single-page time converter: paste a time in any format and get it back in many formats. No framework, no backend. It's deployed to Cloudflare Workers as static assets from `dist/` (`wrangler.jsonc`). Pushing to the repo deploys it, with preview URLs for other branches.
+A static, single-page time converter: paste a time in any format and get it back in many formats. No framework, no backend. It's deployed to Cloudflare Workers as an assets-only Worker built by the Cloudflare Vite plugin (`wrangler.jsonc`). Pushing to the repo deploys it, with preview URLs for other branches.
 
 ## Commands
 
 ```sh
-nvm use && npm ci
-npm run dev                     # vite dev server
-npm test                        # vitest run
-npx vitest run -t 'midnight'    # single test by name
-npm run lint                    # biome check (npm run format to fix)
-npm run build                   # scripts/build.sh: tsc, tsc -p tests, then vite build
+nvm use && pnpm install
+pnpm dev                        # vite dev server
+pnpm test                       # vitest run
+pnpm test -t 'midnight'         # single test by name
+pnpm lint                       # biome check (pnpm format to fix)
+pnpm typecheck                  # tsc, then tsc -p tests
+pnpm build                      # scripts/build.sh: typecheck, then vite build
+scripts/run-ci-local.sh         # everything CI runs
 ```
 
-CI runs lint, build, and coverage. Typechecking only happens in `npm run build`, because Vite doesn't typecheck. Dependabot PRs for the `time-libraries` group (chrono-node, luxon) auto-merge when checks pass, except major versions.
+CI has one workflow per check: lint, typecheck, coverage, and build. Vite doesn't typecheck, so `pnpm build`
+runs `pnpm typecheck` first. See README_dev.md for deploying. Dependabot PRs for the `time-libraries` group (chrono-node, luxon) auto-merge when checks pass, except major versions.
 
 ## Architecture
 
-- `src/time.ts` is the pure logic and the only tested module (`tests/time.test.ts`).
+- `src/time.ts` is the pure logic and the only unit-tested module (`tests/time.test.ts`).
   - `parse()` handles a bare number as a Unix time, with the unit guessed from its magnitude. Anything else goes through chrono.
   - It runs chrono's `en` (MM/DD) and `en.GB` (DD/MM) parsers. If they disagree, it sets `orderAmbiguous`.
   - It re-parses with the reference offset shifted by a minute to tell relative times ("now", "in 5 minutes") from a written offset.
