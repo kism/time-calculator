@@ -38,6 +38,17 @@ describe('parse', () => {
     expect(iso('10.09.2026 14:30', 'DMY', 'UTC')).toBe('2026-09-10T14:30:00.000Z')
   })
 
+  it('reads a two-digit year as the closest to now, with another century on request', () => {
+    const p = parse('06/05/04', 'DMY', 'UTC', now)
+    expect(p?.yearAmbiguous).toBe(true)
+    expect(p?.dt.toISODate()).toBe('2004-05-06')
+    expect(parse('06/05/04', 'DMY', 'UTC', now, -1)?.dt.toISODate()).toBe('1904-05-06')
+    expect(iso('06/05/77', 'DMY', 'UTC')).toBe('1977-05-06T00:00:00.000Z')
+    expect(iso('06/05/75', 'DMY', 'UTC')).toBe('2075-05-06T00:00:00.000Z')
+    expect(iso('5 Jan 99', 'DMY', 'UTC')).toBe('1999-01-05T00:00:00.000Z')
+    expect(parse('06/05/2004', 'DMY', 'UTC', now)?.yearAmbiguous).toBe(false)
+  })
+
   it("doesn't flag an order only one reading allows", () => {
     for (const order of ['MDY', 'DMY'] as const) {
       const p = parse('13/01/2026', order, 'UTC', now)

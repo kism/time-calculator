@@ -55,6 +55,20 @@
         background: Mark;
         color: MarkText;
       }
+      /* Show in's choices (main.ts), beside the boxes; these outrank every theme's #form label and #form input */
+      #form .radio {
+        grid-column: 2;
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+      }
+      #form .radio input[type='radio'] {
+        width: auto;
+        margin: 0;
+      }
+      #form .radio .combo {
+        flex: 1;
+      }
     </style>
     <!-- Themes for the header's buttons: one is on at a time (main.ts), the rest are media="not all". Named with data-name, as a title would make
          the browser only ever apply the first -->
@@ -1217,13 +1231,28 @@
           <option value="MDY">MM/DD/YYYY</option>
         </select>
       </div>
+      <div id="year-box">
+        <label for="year">Year</label>
+        <select id="year">
+          <option value="-1"></option>
+          <option value="0" selected></option>
+          <option value="1"></option>
+        </select>
+      </div>
       <div id="zone-box">
         <label for="in-zone">Timezone</label>
         <span class="combo"><input id="in-zone" autocomplete="off" spellcheck="false" /></span>
       </div>
       <hr />
-      <label for="out-zone">Show in</label>
-      <span class="combo"><input id="out-zone" autocomplete="off" spellcheck="false" /></span>
+      <div id="out-box">
+        <label for="out-zone">Show in</label>
+        <span class="radio">
+          <input type="radio" name="out" value="zone" id="out-pick" aria-label="Chosen timezone" />
+          <span class="combo"><input id="out-zone" placeholder="Timezone or abbreviation" autocomplete="off" spellcheck="false" /></span>
+        </span>
+        <label class="radio"><input type="radio" name="out" value="source" checked /> Source timezone (<span id="source-zone"></span>)</label>
+        <label class="radio"><input type="radio" name="out" value="local" /> Local timezone (<span id="local-zone"></span>)</label>
+      </div>
     </div>
     <div id="results"></div>
     <footer id="footer"></footer>
