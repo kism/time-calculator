@@ -60,6 +60,7 @@ export interface Parsed {
   dt: DateTime // in the input's own zone: its offset if it had one, else the chosen input zone
   orderAmbiguous: boolean // DD/MM and MM/DD give different dates
   zoneAmbiguous: boolean // no offset or abbreviation, so the input zone was assumed
+  yearAmbiguous: boolean // a two-digit year, read as the one closest to now, shifted by centuries
   understood: [start: number, end: number] // the range of the input the parser used; the rest was ignored
   zoneLabel?: string // the abbreviation the input gave its offset with, as Luxon only knows it as UTC+8
   format?: string // the label of the formats() row the input was written in, if any
@@ -84,7 +85,13 @@ const STRICT_FORMATS: [format: string, test: (s: string) => boolean][] = [
   ['RFC 2822', (s) => DateTime.fromRFC2822(s).isValid],
 ]
 
-export function parse(input: string, order: Order, zone: string | Zone, now = new Date()): Parsed | null {
+export function parse(
+  input: string,
+  order: Order,
+  zone: string | Zone,
+  now = new Date(),
+  centuries = 0,
+): Parsed | null {
   const s = input.trim()
   const lead = input.length - input.trimStart().length
   const all: [number, number] = [lead, lead + s.length]
@@ -97,6 +104,7 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
       dt: DateTime.fromMillis(n * ms, { zone }),
       orderAmbiguous: false,
       zoneAmbiguous: false,
+      yearAmbiguous: false,
       understood: all,
       format,
     }
@@ -122,11 +130,25 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
   // A date without a time means midnight, not chrono's implied noon
   const timed = c.isCertain('hour')
   const time = (k: 'hour' | 'minute' | 'second' | 'millisecond') => (timed ? (c.get(k) ?? 0) : 0)
+  // chrono turns 04 into 2004 and 77 into 1977 with a fixed pivot; read it as the year closest to now instead, a tie
+  // going to the past, and let the user pick another century
+  const written = c.get('year')
+  const yearAmbiguous =
+    !fromNow && written !== null && c.isCertain('year') && !new RegExp(`\\b${written}\\b`).test(result.text)
+  let year = written ?? undefined
+  if (yearAmbiguous && written !== null) {
+    const nowYear = now.getUTCFullYear()
+    const base = nowYear - (nowYear % 100) + (written % 100)
+    const closest = [base - 100, base, base + 100].reduce((a, b) =>
+      Math.abs(b - nowYear) < Math.abs(a - nowYear) ? b : a,
+    )
+    year = closest + centuries * 100
+  }
   const dt = fromNow
     ? DateTime.fromJSDate(c.date(), { zone })
     : DateTime.fromObject(
         {
-          year: c.get('year') ?? undefined,
+          year,
           month: c.get('month') ?? undefined,
           day: c.get('day') ?? undefined,
           hour: time('hour'),
@@ -154,6 +176,7 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
     dt,
     orderAmbiguous,
     zoneAmbiguous: offset === null,
+    yearAmbiguous,
     understood: [start, start + result.text.length],
     zoneLabel: fromNow
       ? undefined
