@@ -4,7 +4,12 @@
   <head>
     <meta charset="utf-8" />
     <title>Time converter</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="%VITE_FAVICON%" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/favicon-180.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta http-equiv="X-Clacks-Overhead" content="GNU Terry Pratchett" />
     <script type="module" src="/src/main.ts"></script>
     <style>
@@ -14,6 +19,26 @@
         align-items: center;
         align-self: stretch;
       }
+      /* The theme buttons and name, spaced by a fixed gap rather than a space in each theme's font */
+      header > span {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      /* Fixed widths, wide enough for the longest name, so the selector doesn't jump about as the themes change */
+      #theme-name {
+        width: 8rem;
+        text-align: center;
+      }
+      header button {
+        width: 2rem;
+      }
+      /* viewport-fit=cover lets the backgrounds reach under Safari's toolbar and the home indicator rather than stopping
+         at a strip of flat colour; this keeps the page itself clear of the notch and home indicator. On html, as the
+         themes all set body's padding */
+      html {
+        padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
       /* The dwitter and js1k themes' backgrounds (dweet.ts, js1k.ts), filling the window behind everything */
       #dweet,
       #js1k {
@@ -22,12 +47,18 @@
         inset: 0;
         z-index: -1;
         width: 100%;
-        height: 100%;
+        /* The large viewport, so it carries on under mobile Safari's toolbars instead of stopping where they start and moving as they collapse */
+        height: 100lvh;
+      }
+      /* The row in the input's format (main.ts), in system colours so every theme gets it */
+      td.recognised {
+        background: Mark;
+        color: MarkText;
       }
     </style>
     <!-- Themes for the header's buttons: one is on at a time (main.ts), the rest are media="not all". Named with data-name, as a title would make
          the browser only ever apply the first -->
-    <style class="theme" data-name="1998">
+    <style class="theme" data-name="1993">
       /* Browser defaults wherever possible; what's left is layout and what the scripts' widgets need */
       body {
         max-width: 60rem;
@@ -371,6 +402,11 @@
         border: 1px solid var(--line);
         padding: 0.3em 0.6em;
         text-align: left;
+      }
+      /* The system highlight glares on the near-black page, so it's toned down */
+      td.recognised {
+        background: color-mix(in srgb, Mark 35%, var(--bg));
+        color: var(--fg);
       }
       td,
       #input,

@@ -2,26 +2,27 @@
   "name": "time-calculator",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.11.2",
   "scripts": {
     "dev": "vite",
     "build": "./scripts/build.sh",
+    "preview": "vite preview",
+    "typecheck": "tsc && tsc -p tests",
     "test": "vitest run",
-    "coverage": "npm test -- --coverage --coverage.reporter=text --coverage.reporter=lcovonly",
+    "coverage": "vitest run --coverage --coverage.reporter=text --coverage.reporter=lcovonly",
     "lint": "biome check",
     "format": "biome check --write"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
-    "@types/luxon": "3.7.5",
-    "@types/node": "26.6.2",
+    "@cloudflare/vite-plugin": "^1.64.0",
+    "@types/luxon": "3.7.6",
+    "@types/node": "26.6.3",
     "@vitest/coverage-v8": "^5.0.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.3",
-    "vitest": "^5.0.3"
-  },
-  "allowScripts": {
-    "esbuild@0.28.1": true,
-    "fsevents@2.3.3": true
+    "vitest": "^5.0.3",
+    "wrangler": "^4.151.0"
   },
   "dependencies": {
     "chrono-node": "2.10.1",

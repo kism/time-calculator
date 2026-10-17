@@ -62,15 +62,26 @@ export interface Parsed {
   zoneAmbiguous: boolean // no offset or abbreviation, so the input zone was assumed
   understood: [start: number, end: number] // the range of the input the parser used; the rest was ignored
   zoneLabel?: string // the abbreviation the input gave its offset with, as Luxon only knows it as UTC+8
+  format?: string // the label of the formats() row the input was written in, if any
 }
 
 // ponytail: a bare number's unit is guessed by magnitude; seconds stay below 1e11 until the year 5138
 // Seconds, milliseconds, microseconds, nanoseconds
-const EPOCH_UNITS: [ms: number, below: number][] = [
-  [1e3, 1e11],
-  [1, 1e14],
+const EPOCH_UNITS: [ms: number, below: number, format?: string][] = [
+  [1e3, 1e11, 'Unix seconds'],
+  [1, 1e14, 'Unix milliseconds'],
   [1e-3, 1e17],
   [1e-6, Number.POSITIVE_INFINITY],
+]
+
+// The formats() rows whose output Luxon can read back strictly, tried in order: HTTP is also valid RFC 2822.
+// ponytail: Timezone isn't recognised, nor the week and ordinal dates chrono can't read
+const STRICT_FORMATS: [format: string, test: (s: string) => boolean][] = [
+  ['ISO 8601 UTC', (s) => /Z$/i.test(s) && DateTime.fromISO(s).isValid],
+  ['ISO 8601', (s) => DateTime.fromISO(s).isValid],
+  ['SQL', (s) => DateTime.fromSQL(s).isValid],
+  ['HTTP', (s) => DateTime.fromHTTP(s).isValid],
+  ['RFC 2822', (s) => DateTime.fromRFC2822(s).isValid],
 ]
 
 export function parse(input: string, order: Order, zone: string | Zone, now = new Date()): Parsed | null {
@@ -81,12 +92,13 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
 
   if (/^-?\d+(\.\d+)?$/.test(s)) {
     const n = Number(s)
-    const [ms] = EPOCH_UNITS.find(([, below]) => Math.abs(n) < below) ?? EPOCH_UNITS[0]
+    const [ms, , format] = EPOCH_UNITS.find(([, below]) => Math.abs(n) < below) ?? EPOCH_UNITS[0]
     return {
       dt: DateTime.fromMillis(n * ms, { zone }),
       orderAmbiguous: false,
       zoneAmbiguous: false,
       understood: all,
+      format,
     }
   }
 
@@ -127,6 +139,17 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
   const orderAmbiguous =
     !!us && !!gb && (us.start.get('month') !== gb.start.get('month') || us.start.get('day') !== gb.start.get('day'))
   const start = lead + result.index
+  const slashed = /^\d{1,2}\/\d{1,2}\/\d{4}\b/.test(result.text)
+  // Anything else chrono read is human: relative if it's from a casual word, like "tomorrow at 5pm" or "next friday"
+  // ponytail: a word list, so "noon" or "june 23" read as Readable though they're relative to today
+  const format = fromNow
+    ? 'Relative'
+    : slashed
+      ? parser === chrono.en.GB
+        ? 'DD/MM/YYYY'
+        : 'MM/DD/YYYY 🤮'
+      : (STRICT_FORMATS.find(([, test]) => test(result.text))?.[0] ??
+        (/\b(now|today|tonight|tomorrow|yesterday|ago|next|last|this)\b/i.test(result.text) ? 'Relative' : 'Readable'))
   return {
     dt,
     orderAmbiguous,
@@ -135,6 +158,7 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
     zoneLabel: fromNow
       ? undefined
       : result.text.match(/\b[A-Z]{2,5}\b/g)?.find((word) => ABBREVIATIONS[word] === offset),
+    format,
   }
 }
 

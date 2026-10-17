@@ -1,5 +1,5 @@
-/// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs'
+import { cloudflare } from '@cloudflare/vite-plugin'
 import { defineConfig } from 'vite'
 
 // The footer's library versions, from what's installed, and their release dates from the npm registry. Tests skip the
@@ -22,4 +22,6 @@ async function libraries(fetchDates: boolean) {
 
 export default defineConfig(async ({ mode }) => ({
   define: { __LIBRARIES__: JSON.stringify(await libraries(mode !== 'test')) },
+  // Vitest runs tests in Node; the plugin would start a second dev server and refuse
+  plugins: process.env.VITEST ? [] : [cloudflare()],
 }))
