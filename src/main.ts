@@ -2,7 +2,7 @@ import { FixedOffsetZone, IANAZone } from 'luxon'
 import { combobox } from './combobox'
 import './dweet'
 import './js1k'
-import { ABBREVIATIONS, formats, type Order, parse, type Section } from './time'
+import { ABBREVIATIONS, eraYear, formats, type Order, parse, type Section } from './time'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const input = $<HTMLInputElement>('input')
@@ -146,15 +146,11 @@ function update(): void {
   const [start, end] = parsed?.understood ?? [0, 0]
   highlight(start, end)
   orderBox.hidden = !parsed?.orderAmbiguous
-  yearBox.hidden = !parsed?.yearAmbiguous
+  yearBox.hidden = !parsed?.years
   zoneBox.hidden = !parsed?.zoneAmbiguous
   ambiguity.hidden = orderBox.hidden && yearBox.hidden && zoneBox.hidden
   // The century choices are labelled with the years they give
-  if (parsed?.yearAmbiguous) {
-    for (const option of year.options) {
-      option.textContent = String(parsed.dt.year + (Number(option.value) - Number(year.value)) * 100)
-    }
-  }
+  for (const option of year.options) option.textContent = parsed?.years ? eraYear(parsed.years[option.index]) : ''
   // An empty box shows nothing, not an error
   if (!input.value.trim()) {
     render([])
