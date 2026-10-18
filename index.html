@@ -39,9 +39,10 @@
       html {
         padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       }
-      /* The dwitter and js1k themes' backgrounds (dweet.ts, js1k.ts), filling the window behind everything */
+      /* The dwitter, js1k and PS2 clock themes' backgrounds (dweet.ts, js1k.ts, ps2.ts), filling the window behind everything */
       #dweet,
-      #js1k {
+      #js1k,
+      #ps2 {
         display: none;
         position: fixed;
         inset: 0;
@@ -55,14 +56,14 @@
         background: Mark;
         color: MarkText;
       }
-      /* Show in's choices (main.ts), beside the boxes; these outrank every theme's #form label and #form input */
+      /* Show in's choices and the live checkbox (main.ts), beside the boxes; these outrank every theme's #form label and #form input */
       #form .radio:not([hidden]) {
         grid-column: 2;
         display: flex;
         align-items: center;
         gap: 0.5em;
       }
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         width: auto;
         margin: 0;
       }
@@ -264,14 +265,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -530,14 +531,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -791,14 +792,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -1052,14 +1053,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -1253,10 +1254,277 @@
         background: transparent;
       }
     </style>
+    <style class="theme" data-name="PS2 clock" data-href="https://github.com/richiepreece/clock" data-ps2 media="not all">
+      :root {
+        color-scheme: dark;
+        --bg: rgb(26 15 46 / 0.8);
+        --fg: #c0c8d8;
+        --dim: #8a86a8;
+        --line: #4a3d72;
+        --field: #120a22;
+        --pad: 0.4em 0.5em;
+        --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='5'%3E%3Cpath d='M0 0h10L5 5z' fill='%23888'/%3E%3C/svg%3E")
+          no-repeat right 0.6em center;
+      }
+      /* Keeps body's background on body, a panel over the clock, instead of the browser moving it to the window */
+      html {
+        background: #1a0f2e;
+      }
+      #ps2 {
+        display: block;
+      }
+      body {
+        max-width: 60rem;
+        margin: 0 auto;
+        padding: 1rem;
+        background: var(--bg);
+        color: var(--fg);
+        font: 15px/1.5 'Courier New', Consolas, monospace;
+        /* At least the window's height, so the footer's auto top margin can push it to the bottom */
+        box-sizing: border-box;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      #form,
+      footer {
+        align-self: stretch;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0 0 1rem;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: var(--fg);
+        background: var(--field);
+        border: 1px solid var(--line);
+        border-radius: 0;
+        padding: var(--pad);
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      input:focus,
+      select:focus,
+      button:focus {
+        outline: none;
+        border-color: var(--fg);
+      }
+      /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
+      #form .radio input:is([type='radio'], [type='checkbox']) {
+        appearance: none;
+        width: 1.1em;
+        height: 1.1em;
+        padding: 0;
+        flex: none;
+      }
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
+        background: var(--fg);
+        box-shadow: inset 0 0 0 0.2em var(--field);
+      }
+      /* The timezone boxes (combobox.ts): a text box with an arrow, and a list under it drawn like the focused box */
+      .combo {
+        position: relative;
+      }
+      .combo input {
+        padding-right: 1.8em;
+        background: var(--arrow), var(--field);
+      }
+      .combo ul {
+        position: absolute;
+        z-index: 1;
+        top: 100%;
+        left: 0;
+        right: 0;
+        max-height: 50vh;
+        overflow-y: auto;
+        margin: -1px 0 0;
+        padding: 0;
+        list-style: none;
+        background: var(--field);
+        border: 1px solid var(--fg);
+      }
+      .combo li {
+        display: flex;
+        justify-content: space-between;
+        gap: 1em;
+        padding: var(--pad);
+        cursor: default;
+      }
+      .combo small {
+        color: var(--dim);
+        font-size: inherit;
+      }
+      .combo li:hover,
+      .combo li[aria-selected] {
+        background: var(--line);
+      }
+      /* Date order: Chrome lets a select's popup be styled like the boxes; elsewhere options at least get the colours */
+      option {
+        background: var(--field);
+        color: var(--fg);
+      }
+      @supports (appearance: base-select) {
+        select,
+        ::picker(select) {
+          appearance: base-select;
+        }
+        select {
+          padding-right: 1.8em;
+          background: var(--arrow), var(--field);
+        }
+        select::picker-icon {
+          display: none;
+        }
+        ::picker(select) {
+          background: var(--field);
+          border: 1px solid var(--fg);
+          border-radius: 0;
+          padding: 0;
+        }
+        option {
+          padding: var(--pad);
+        }
+        option:hover,
+        option:focus-visible,
+        option:checked {
+          background: var(--line);
+        }
+        option::checkmark {
+          display: none;
+        }
+      }
+      ::placeholder {
+        color: var(--dim);
+      }
+      /* One grid for every labelled box, so the boxes line up */
+      #form {
+        display: grid;
+        /* The empty third column lets the rule run the page's full width */
+        grid-template-columns: max-content minmax(0, 32em) 1fr;
+        gap: 0.5em 0.75em;
+        align-items: center;
+        margin-bottom: 1rem;
+      }
+      #form label {
+        grid-column: 1;
+      }
+      #entry,
+      #form select,
+      .combo {
+        grid-column: 2;
+      }
+      #form div:not([hidden]) {
+        display: contents;
+      }
+      #form input,
+      #entry {
+        width: 100%;
+      }
+      #form select {
+        justify-self: start;
+      }
+      /* Splits the input from Show in, edge to edge like the footer's top border */
+      #form hr {
+        grid-column: 1 / -1;
+        margin: 0.25em -1rem;
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+      #ambiguity {
+        grid-column: 1 / -1;
+        contain: inline-size; /* spans both columns without widening the label one */
+        margin: 0.5em 0 0;
+        color: #c06a1a;
+      }
+      /* Footer: at the bottom of the window when the page is short, otherwise after the results */
+      footer {
+        margin: auto -1rem -1rem;
+        padding: 0.5em 1rem;
+        border-top: 1px solid var(--line);
+        color: var(--dim);
+        font-size: 0.85em;
+      }
+      footer a {
+        color: inherit;
+      }
+      th {
+        color: var(--dim);
+        font-weight: normal;
+      }
+      /* Full width with the same label column, so the three tables line up */
+      #results {
+        align-self: stretch;
+      }
+      table {
+        width: 100%;
+        border: 0;
+        border-collapse: collapse;
+        margin-bottom: 1rem;
+      }
+      caption {
+        text-align: left;
+        font-weight: bold;
+        padding-bottom: 0.25em;
+      }
+      th {
+        width: 30%;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 0.3em 0.6em;
+        text-align: left;
+      }
+      /* The system highlight glares on the near-black page, so it's toned down */
+      td.recognised {
+        background: color-mix(in srgb, Mark 35%, var(--bg));
+        color: var(--fg);
+      }
+      td,
+      #input,
+      #backdrop {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+      }
+
+      /* The time box is transparent over a copy of its text, where the parts the parser ignored are marked */
+      #entry {
+        position: relative;
+        display: inline-block;
+        max-width: 100%;
+      }
+      #backdrop {
+        position: absolute;
+        inset: 0 0 auto;
+        box-sizing: border-box;
+        padding: var(--pad);
+        border: 1px solid transparent;
+        background: var(--field);
+        color: transparent;
+        white-space: pre;
+      }
+      /* Clipped to the content box like the input's own text, so scrolled-off marks don't show in the padding */
+      #backdrop span {
+        display: block;
+        overflow: hidden;
+      }
+      #backdrop mark {
+        background: #b35400;
+        color: transparent;
+      }
+      #input {
+        position: relative;
+        background: transparent;
+      }
+    </style>
   </head>
   <body>
     <canvas id="dweet" aria-hidden="true"></canvas>
     <canvas id="js1k" aria-hidden="true"></canvas>
+    <canvas id="ps2" aria-hidden="true"></canvas>
     <header>
       <h1>Time converter</h1>
       <span>
@@ -1271,6 +1539,7 @@
         <span id="backdrop" aria-hidden="true"><span id="backdrop-text"></span></span>
         <input id="input" placeholder="now, 2026-10-09T10:00Z, 1791540000, 9 Oct 2026 3pm EST" autocomplete="off" spellcheck="false" />
       </span>
+      <label class="radio" id="live-box" hidden><input type="checkbox" id="live" /> <span>Live, ticking with the clock</span></label>
       <p id="ambiguity" hidden>Ambiguous input, pick how to read it:</p>
       <div id="order-box">
         <label for="order">Date order</label>

@@ -1,5 +1,6 @@
 import { FixedOffsetZone, IANAZone } from 'luxon'
 import { combobox } from './combobox'
+import type { ClockTime } from './ps2'
 import './dweet'
 import './js1k'
 import { ABBREVIATIONS, eraYear, formats, type Order, parse, type Section } from './time'
@@ -23,6 +24,8 @@ const outSourceLabel = $('out-source')
 // reload starts on Source
 let outChoice = outSource
 const results = $<HTMLDivElement>('results')
+const live = $<HTMLInputElement>('live')
+const liveBox = $<HTMLLabelElement>('live-box')
 
 // From vite.config.ts at build time
 declare const __LIBRARIES__: { name: string; version: string; date: string }[]
@@ -38,6 +41,10 @@ $('footer').append(
   ]),
 )
 
+// What the PS2 clock theme shows: the converted time, ticking on, or the wall clock when there's none
+const wallClock = (): ClockTime => ({ at: 0, offset: -new Date().getTimezoneOffset() })
+let clock = wallClock()
+
 // The header's buttons step through the themes, remembered between visits
 const themes = [...document.querySelectorAll<HTMLStyleElement>('style.theme')]
 function showTheme(i: number): void {
@@ -46,7 +53,9 @@ function showTheme(i: number): void {
     style.media = j === n ? 'all' : 'not all'
   })
   // Its name between the buttons, linked to where it's from if it's someone else's
-  const { name, href } = themes[n].dataset
+  const { name, href, ps2 } = themes[n].dataset
+  // three.js is big, so the PS2 clock's only fetched once its theme is on
+  if (ps2 !== undefined) import('./ps2').then((m) => m.start(() => clock))
   $('theme-name').replaceChildren(
     href ? Object.assign(document.createElement('a'), { href, textContent: name }) : (name ?? ''),
   )
@@ -150,12 +159,14 @@ function update(): void {
   const parsed = parse(input.value, order.value as Order, inputZone, undefined, Number(year.value))
   const [start, end] = parsed?.understood ?? [0, 0]
   highlight(start, end)
+  liveBox.hidden = parsed?.format !== 'Relative'
   orderBox.hidden = !parsed?.orderAmbiguous
   yearBox.hidden = !parsed?.years
   zoneBox.hidden = !parsed?.zoneAmbiguous
   ambiguity.hidden = orderBox.hidden && yearBox.hidden && zoneBox.hidden
   // The century choices are labelled with the years they give
   for (const option of year.options) option.textContent = parsed?.years ? eraYear(parsed.years[option.index]) : ''
+  clock = wallClock()
   // An empty box shows nothing, not an error
   if (!input.value.trim()) {
     render([])
@@ -177,6 +188,7 @@ function update(): void {
   const mode = outModes.find((radio) => radio.checked)?.value
   const out = mode === 'zone' ? zoneOf(outZone) : mode === 'local' ? userZone : undefined
   const dt = out ? parsed.dt.setZone(toZone(out)) : parsed.dt
+  clock = { at: dt.toMillis() - Date.now(), offset: dt.offset }
   const sections = formats(dt, undefined, out ? (out in ABBREVIATIONS ? out : undefined) : inLabel)
   render(sections, parsed.format)
 }
@@ -199,6 +211,12 @@ function selectInput(): void {
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLSelectElement))) selectInput()
 })
+// Live re-reads a relative time against the clock, on each second's boundary so the seconds turn over on time
+function tick(): void {
+  if (live.checked && !liveBox.hidden) update()
+  setTimeout(tick, 1000 - (Date.now() % 1000))
+}
+tick()
 input.value = 'now'
 update()
 selectInput()
