@@ -21,6 +21,8 @@ async function libraries(fetchDates: boolean) {
 }
 
 export default defineConfig(async ({ mode }) => ({
+  // three.js, in the PS2 clock theme's own lazy chunk, is over Vite's 500 kB warning on its own
+  build: { chunkSizeWarningLimit: 600 },
   define: { __LIBRARIES__: JSON.stringify(await libraries(mode !== 'test')) },
   // Vitest runs tests in Node; the plugin would start a second dev server and refuse
   plugins: process.env.VITEST ? [] : [cloudflare()],
