@@ -59,12 +59,14 @@ function nearestGroupingDistance(exactSecond: number): { dist: number; groupCoun
   return { dist: bestDist, groupCount: getOrbGroupCount(bestSec % 60) }
 }
 
-// The wormhole tunnel behind the clock, as the original wrote it
+// The wormhole tunnel behind the clock, as the original wrote it but drawn as a full-window quad rather than a plane in
+// the scene. uScale is the part of the original's 20 x 20 plane the camera saw, so the clouds come out the same size
 const TUNNEL_VERTEX = `
+  uniform vec2 uScale;
   varying vec2 vUv;
   void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vUv = 0.5 + position.xy * uScale;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
   }
 `
 const TUNNEL_FRAGMENT = `
@@ -93,7 +95,8 @@ const TUNNEL_FRAGMENT = `
     float value = 0.0;
     float amplitude = 0.5;
     float frequency = 1.0;
-    for (int i = 0; i < 7; i++) {
+    // 5 octaves, not the original's 7: the finer two are smaller than a pixel at the tunnel's quarter size
+    for (int i = 0; i < 5; i++) {
       value += amplitude * noise(p * frequency);
       frequency *= 2.0;
       amplitude *= 0.5;
@@ -165,11 +168,12 @@ export function start(time: () => ClockTime): void {
     // Without WebGL 2 the theme just has its background colour behind it
     return
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  // One pixel per CSS pixel even on high-DPI screens: it's a background under the page, blurred by the bloom anyway, and
+  // twice the density is four times the work
+  renderer.setPixelRatio(1)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
 
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color('#1a0f2e')
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000)
   camera.position.set(0, 0, 7)
 
@@ -201,17 +205,26 @@ export function start(time: () => ClockTime): void {
   envMap.mapping = THREE.EquirectangularReflectionMapping
   scene.environment = envMap
 
+  // The tunnel is the expensive part, dozens of noise lookups a pixel, so it's drawn once a frame into a quarter-size
+  // target that's the scene's background, rather than as a plane in the scene, which the rods' transmission would also
+  // have drawn a second time
+  // ponytail: a quarter of the window's size; raise TUNNEL_SCALE if the clouds look soft on a big screen
+  const TUNNEL_SCALE = 0.25
+  const tunnelTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
+  scene.background = tunnelTarget.texture
   const tunnel = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uResolution: { value: new THREE.Vector2(1, 1) } },
+    uniforms: {
+      uTime: { value: 0 },
+      uResolution: { value: new THREE.Vector2(1, 1) },
+      uScale: { value: new THREE.Vector2(1, 1) },
+    },
     vertexShader: TUNNEL_VERTEX,
     fragmentShader: TUNNEL_FRAGMENT,
     depthWrite: false,
     depthTest: false,
   })
-  const tunnelMesh = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), tunnel)
-  tunnelMesh.position.z = -5
-  tunnelMesh.renderOrder = -1
-  scene.add(tunnelMesh)
+  const tunnelScene = new THREE.Scene()
+  tunnelScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), tunnel))
 
   // The rods: a lit "filled" part and a dimmer "drained" one for the current hour, plain for the rest
   const crystal = (
@@ -381,6 +394,9 @@ export function start(time: () => ClockTime): void {
       for (const [j, mesh] of trail.entries()) mesh.position.copy(history[j])
     })
 
+    renderer.setRenderTarget(tunnelTarget)
+    renderer.render(tunnelScene, camera)
+    renderer.setRenderTarget(null)
     composer.render()
   }
 
@@ -399,6 +415,10 @@ export function start(time: () => ClockTime): void {
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       tunnel.uniforms.uResolution.value.set(w, h)
+      tunnelTarget.setSize(Math.ceil(w * TUNNEL_SCALE), Math.ceil(h * TUNNEL_SCALE))
+      // Half the original plane's visible height over its 20 units, from the camera 12 units away with a 40° view
+      const half = (12 * Math.tan(THREE.MathUtils.degToRad(20))) / 20
+      tunnel.uniforms.uScale.value.set(half * camera.aspect, half)
       last = -Infinity
     }
     if (still.matches && ms - last < 1000) return
