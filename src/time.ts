@@ -60,6 +60,7 @@ export interface Parsed {
   dt: DateTime // in the input's own zone: its offset if it had one, else the chosen input zone
   orderAmbiguous: boolean // DD/MM and MM/DD give different dates
   zoneAmbiguous: boolean // no offset or abbreviation, so the input zone was assumed
+  years?: number[] // a two-digit year's readings: the century before the closest to now, closest, after, as written
   understood: [start: number, end: number] // the range of the input the parser used; the rest was ignored
   zoneLabel?: string // the abbreviation the input gave its offset with, as Luxon only knows it as UTC+8
   format?: string // the label of the formats() row the input was written in, if any
@@ -84,7 +85,13 @@ const STRICT_FORMATS: [format: string, test: (s: string) => boolean][] = [
   ['RFC 2822', (s) => DateTime.fromRFC2822(s).isValid],
 ]
 
-export function parse(input: string, order: Order, zone: string | Zone, now = new Date()): Parsed | null {
+export function parse(
+  input: string,
+  order: Order,
+  zone: string | Zone,
+  now = new Date(),
+  yearChoice = 1,
+): Parsed | null {
   const s = input.trim()
   const lead = input.length - input.trimStart().length
   const all: [number, number] = [lead, lead + s.length]
@@ -122,11 +129,34 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
   // A date without a time means midnight, not chrono's implied noon
   const timed = c.isCertain('hour')
   const time = (k: 'hour' | 'minute' | 'second' | 'millisecond') => (timed ? (c.get(k) ?? 0) : 0)
+  // chrono turns 04 into 2004 and 77 into 1977 with a fixed pivot; read it as the year closest to now instead, a tie
+  // going to the past, and let the user pick another century or the year as written. chrono reads an era after a
+  // month name but not after a numeric date, so that one's picked up here
+  const written = c.get('year')
+  const twoDigit =
+    !fromNow && written !== null && c.isCertain('year') && !new RegExp(`\\b${Math.abs(written)}\\b`).test(result.text)
+  const era = written === null ? null : s.slice(result.index + result.text.length).match(/^\s*(BCE?|AD|CE)\b/i)
+  let year = written ?? undefined
+  let years: number[] | undefined
+  if (era && written !== null) {
+    const typed = twoDigit ? written % 100 : Math.abs(written)
+    year = /^B/i.test(era[1]) ? -typed : typed
+  } else if (twoDigit && written !== null) {
+    const nowYear = now.getUTCFullYear()
+    const base = nowYear - (nowYear % 100) + (written % 100)
+    const closest = [base - 100, base, base + 100].reduce((a, b) =>
+      Math.abs(b - nowYear) < Math.abs(a - nowYear) ? b : a,
+    )
+    years = [closest - 100, closest, closest + 100, written % 100]
+    year = years[yearChoice] ?? closest
+  }
+  // BC comes back negative, 44 BC as -44; Luxon counts years astronomically, 1 BC as 0
+  if (year !== undefined && year < 0) year += 1
   const dt = fromNow
     ? DateTime.fromJSDate(c.date(), { zone })
     : DateTime.fromObject(
         {
-          year: c.get('year') ?? undefined,
+          year,
           month: c.get('month') ?? undefined,
           day: c.get('day') ?? undefined,
           hour: time('hour'),
@@ -154,13 +184,18 @@ export function parse(input: string, order: Order, zone: string | Zone, now = ne
     dt,
     orderAmbiguous,
     zoneAmbiguous: offset === null,
-    understood: [start, start + result.text.length],
+    years,
+    understood: [start, start + result.text.length + (era?.[0].length ?? 0)],
     zoneLabel: fromNow
       ? undefined
       : result.text.match(/\b[A-Z]{2,5}\b/g)?.find((word) => ABBREVIATIONS[word] === offset),
     format,
   }
 }
+
+// A year as people write it: 2004, 10 AD, 44 BC (Luxon's -43)
+export const eraYear = (year: number): string =>
+  year < 1 ? `${1 - year} BC` : year < 1000 ? `${year} AD` : String(year)
 
 // The locales ABBREVIATIONS came from; Luxon's offsetNameShort in the browser's locale is often just GMT+11
 const ABBREVIATION_LOCALES = ['en-US', 'en-GB', 'en-AU', 'en-NZ', 'en-IN', 'en-CA', 'en-ZA', 'en-SG']
@@ -180,7 +215,10 @@ export function formats(dt: DateTime, now: DateTime = DateTime.now(), zoneLabel?
     [
       'Human',
       [
-        ['Readable', dt.toLocaleString(DateTime.DATETIME_HUGE_WITH_SECONDS)],
+        [
+          'Readable',
+          dt.toLocaleString({ ...DateTime.DATETIME_HUGE_WITH_SECONDS, ...(dt.year < 1000 && { era: 'short' }) }),
+        ],
         ['DD/MM/YYYY', dt.toFormat('dd/MM/yyyy HH:mm:ss')],
         ['MM/DD/YYYY 🤮', dt.toFormat('MM/dd/yyyy hh:mm:ss a')],
         ['Relative', dt.toRelative({ base: now }) ?? ''],

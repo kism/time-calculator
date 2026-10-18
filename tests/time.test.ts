@@ -1,6 +1,6 @@
 import { DateTime, FixedOffsetZone } from 'luxon'
 import { describe, expect, it } from 'vitest'
-import { ABBREVIATIONS, describeZone, formats, parse } from '../src/time'
+import { ABBREVIATIONS, describeZone, eraYear, formats, parse } from '../src/time'
 
 const now = new Date('2026-10-09T12:00:00Z')
 const iso = (input: string, order: 'MDY' | 'DMY' = 'MDY', zone = 'Australia/Sydney') =>
@@ -36,6 +36,29 @@ describe('parse', () => {
     expect(iso('10/09/2026', 'MDY', 'UTC')).toBe('2026-10-09T00:00:00.000Z')
     expect(iso('10/09/2026', 'DMY', 'UTC')).toBe('2026-09-10T00:00:00.000Z')
     expect(iso('10.09.2026 14:30', 'DMY', 'UTC')).toBe('2026-09-10T14:30:00.000Z')
+  })
+
+  it('reads a two-digit year as the closest to now, with another century on request', () => {
+    const p = parse('06/05/04', 'DMY', 'UTC', now)
+    expect(p?.years).toEqual([1904, 2004, 2104, 4])
+    expect(p?.dt.toISODate()).toBe('2004-05-06')
+    expect(parse('06/05/04', 'DMY', 'UTC', now, 0)?.dt.toISODate()).toBe('1904-05-06')
+    expect(iso('06/05/77', 'DMY', 'UTC')).toBe('1977-05-06T00:00:00.000Z')
+    expect(iso('06/05/75', 'DMY', 'UTC')).toBe('2075-05-06T00:00:00.000Z')
+    expect(iso('5 Jan 99', 'DMY', 'UTC')).toBe('1999-01-05T00:00:00.000Z')
+    expect(parse('06/05/2004', 'DMY', 'UTC', now)?.years).toBeUndefined()
+  })
+
+  it('reads a two-digit year as written on request, and AD/BC', () => {
+    expect(parse('02/03/10', 'DMY', 'UTC', now, 3)?.dt.toISODate()).toBe('0010-03-02')
+    const caesar = parse('15 March 44 BC', 'DMY', 'UTC', now)
+    expect(caesar?.dt.year).toBe(-43)
+    expect(caesar?.years).toBeUndefined()
+    expect(caesar && formats(caesar.dt, DateTime.fromJSDate(now))[0][1][0][1]).toContain('44 BC')
+    const numeric = parse('02/03/10 BC', 'DMY', 'UTC', now)
+    expect(numeric?.dt.year).toBe(-9)
+    expect(numeric?.understood).toEqual([0, 11])
+    expect(eraYear(-43)).toBe('44 BC')
   })
 
   it("doesn't flag an order only one reading allows", () => {
