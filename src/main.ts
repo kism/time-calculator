@@ -65,9 +65,9 @@ function showTheme(i: number): void {
   } catch {}
 }
 const currentTheme = () => themes.findIndex((style) => style.media === 'all')
-let saved = 0
+let saved = 1
 try {
-  saved = Number(document.cookie.match(/(?:^|; )theme=(\d+)/)?.[1]) || 0
+  saved = Number(document.cookie.match(/(?:^|; )theme=(\d+)/)?.[1] ?? 1)
 } catch {}
 showTheme(saved)
 $('prev-theme').addEventListener('click', () => showTheme(currentTheme() - 1))
@@ -217,6 +217,5 @@ function tick(): void {
   setTimeout(tick, 1000 - (Date.now() % 1000))
 }
 tick()
-input.value = 'now'
 update()
 selectInput()
