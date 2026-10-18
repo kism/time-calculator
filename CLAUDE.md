@@ -34,7 +34,9 @@ runs `pnpm typecheck` first. See README_dev.md for deploying. Dependabot PRs for
 - **Themes** all live inline in `index.html` as `<style class="theme" data-name=…>` blocks. Exactly one has `media="all"` and the rest are `media="not all"`.
   - `main.ts` switches between them and saves the index in a `theme` cookie.
   - `data-href` links the theme name to its source. `data-dweet` picks which dweet `src/dweet.ts` draws on the `#dweet` canvas.
-  - `src/js1k.ts` draws a WebGL 2 voxel landscape on `#js1k`. These canvas backgrounds only draw while their canvas is shown by the active theme.
+  - `src/js1k.ts` draws a WebGL 2 voxel landscape on `#js1k`.
+  - `data-ps2` makes `main.ts` lazy-import `src/ps2.ts`, a three.js port of richiepreece/clock (the PS2 system clock) on `#ps2`. It shows the converted time, ticking on.
+  - These canvas backgrounds only draw while their canvas is shown by the active theme.
 - **Build-time values**: `vite.config.ts` defines `__LIBRARIES__`, the versions of chrono-node and luxon plus their npm release dates. The release dates are skipped in test mode and on network failure. `VITE_SOURCE` (repo @ sha, set by `build.sh`, with `.env.development` as the fallback) goes into an HTML comment.
 
 ## Conventions

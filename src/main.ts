@@ -1,5 +1,6 @@
 import { FixedOffsetZone, IANAZone } from 'luxon'
 import { combobox } from './combobox'
+import type { ClockTime } from './ps2'
 import './dweet'
 import './js1k'
 import { ABBREVIATIONS, eraYear, formats, type Order, parse, type Section } from './time'
@@ -40,6 +41,10 @@ $('footer').append(
   ]),
 )
 
+// What the PS2 clock theme shows: the converted time, ticking on, or the wall clock when there's none
+const wallClock = (): ClockTime => ({ at: 0, offset: -new Date().getTimezoneOffset() })
+let clock = wallClock()
+
 // The header's buttons step through the themes, remembered between visits
 const themes = [...document.querySelectorAll<HTMLStyleElement>('style.theme')]
 function showTheme(i: number): void {
@@ -48,7 +53,9 @@ function showTheme(i: number): void {
     style.media = j === n ? 'all' : 'not all'
   })
   // Its name between the buttons, linked to where it's from if it's someone else's
-  const { name, href } = themes[n].dataset
+  const { name, href, ps2 } = themes[n].dataset
+  // three.js is big, so the PS2 clock's only fetched once its theme is on
+  if (ps2 !== undefined) import('./ps2').then((m) => m.start(() => clock))
   $('theme-name').replaceChildren(
     href ? Object.assign(document.createElement('a'), { href, textContent: name }) : (name ?? ''),
   )
@@ -159,6 +166,7 @@ function update(): void {
   ambiguity.hidden = orderBox.hidden && yearBox.hidden && zoneBox.hidden
   // The century choices are labelled with the years they give
   for (const option of year.options) option.textContent = parsed?.years ? eraYear(parsed.years[option.index]) : ''
+  clock = wallClock()
   // An empty box shows nothing, not an error
   if (!input.value.trim()) {
     render([])
@@ -180,6 +188,7 @@ function update(): void {
   const mode = outModes.find((radio) => radio.checked)?.value
   const out = mode === 'zone' ? zoneOf(outZone) : mode === 'local' ? userZone : undefined
   const dt = out ? parsed.dt.setZone(toZone(out)) : parsed.dt
+  clock = { at: dt.toMillis() - Date.now(), offset: dt.offset }
   const sections = formats(dt, undefined, out ? (out in ABBREVIATIONS ? out : undefined) : inLabel)
   render(sections, parsed.format)
 }

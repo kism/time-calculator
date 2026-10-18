@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!public/favicon.svg"]
+    "includes": ["**", "!public/favicon.svg", "!public/favicon-dev.svg"]
   },
   "formatter": {
     "indentStyle": "space",
