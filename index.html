@@ -55,14 +55,14 @@
         background: Mark;
         color: MarkText;
       }
-      /* Show in's choices (main.ts), beside the boxes; these outrank every theme's #form label and #form input */
+      /* Show in's choices and the live checkbox (main.ts), beside the boxes; these outrank every theme's #form label and #form input */
       #form .radio:not([hidden]) {
         grid-column: 2;
         display: flex;
         align-items: center;
         gap: 0.5em;
       }
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         width: auto;
         margin: 0;
       }
@@ -264,14 +264,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -530,14 +530,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -791,14 +791,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -1052,14 +1052,14 @@
         border-color: var(--fg);
       }
       /* Show in's radios, square like the boxes and filled when picked; as specific as the shared layout rule, so this wins */
-      #form .radio input[type='radio'] {
+      #form .radio input:is([type='radio'], [type='checkbox']) {
         appearance: none;
         width: 1.1em;
         height: 1.1em;
         padding: 0;
         flex: none;
       }
-      #form .radio input[type='radio']:checked {
+      #form .radio input:is([type='radio'], [type='checkbox']):checked {
         background: var(--fg);
         box-shadow: inset 0 0 0 0.2em var(--field);
       }
@@ -1271,6 +1271,7 @@
         <span id="backdrop" aria-hidden="true"><span id="backdrop-text"></span></span>
         <input id="input" placeholder="now, 2026-10-09T10:00Z, 1791540000, 9 Oct 2026 3pm EST" autocomplete="off" spellcheck="false" />
       </span>
+      <label class="radio" id="live-box" hidden><input type="checkbox" id="live" /> <span>Live, ticking with the clock</span></label>
       <p id="ambiguity" hidden>Ambiguous input, pick how to read it:</p>
       <div id="order-box">
         <label for="order">Date order</label>

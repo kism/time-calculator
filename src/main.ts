@@ -23,6 +23,8 @@ const outSourceLabel = $('out-source')
 // reload starts on Source
 let outChoice = outSource
 const results = $<HTMLDivElement>('results')
+const live = $<HTMLInputElement>('live')
+const liveBox = $<HTMLLabelElement>('live-box')
 
 // From vite.config.ts at build time
 declare const __LIBRARIES__: { name: string; version: string; date: string }[]
@@ -150,6 +152,7 @@ function update(): void {
   const parsed = parse(input.value, order.value as Order, inputZone, undefined, Number(year.value))
   const [start, end] = parsed?.understood ?? [0, 0]
   highlight(start, end)
+  liveBox.hidden = parsed?.format !== 'Relative'
   orderBox.hidden = !parsed?.orderAmbiguous
   yearBox.hidden = !parsed?.years
   zoneBox.hidden = !parsed?.zoneAmbiguous
@@ -199,6 +202,12 @@ function selectInput(): void {
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || (e.key === 'Enter' && !(e.target instanceof HTMLSelectElement))) selectInput()
 })
+// Live re-reads a relative time against the clock, on each second's boundary so the seconds turn over on time
+function tick(): void {
+  if (live.checked && !liveBox.hidden) update()
+  setTimeout(tick, 1000 - (Date.now() % 1000))
+}
+tick()
 input.value = 'now'
 update()
 selectInput()
