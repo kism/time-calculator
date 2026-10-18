@@ -56,7 +56,7 @@
         color: MarkText;
       }
       /* Show in's choices (main.ts), beside the boxes; these outrank every theme's #form label and #form input */
-      #form .radio {
+      #form .radio:not([hidden]) {
         grid-column: 2;
         display: flex;
         align-items: center;
@@ -1304,7 +1304,7 @@
           <input type="radio" name="out" value="zone" id="out-pick" aria-label="Chosen timezone" />
           <span class="combo"><input id="out-zone" placeholder="Timezone or abbreviation" autocomplete="off" spellcheck="false" /></span>
         </span>
-        <label class="radio"><input type="radio" name="out" value="source" checked /> Source timezone (<span id="source-zone"></span>)</label>
+        <label class="radio" id="out-source"><input type="radio" name="out" value="source" checked /> Source timezone (<span id="source-zone"></span>)</label>
         <label class="radio"><input type="radio" name="out" value="local" /> Local timezone (<span id="local-zone"></span>)</label>
       </div>
     </div>

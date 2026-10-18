@@ -17,6 +17,11 @@ const inZone = $<HTMLInputElement>('in-zone')
 const outZone = $<HTMLInputElement>('out-zone')
 const outPick = $<HTMLInputElement>('out-pick')
 const outModes = [...document.querySelectorAll<HTMLInputElement>('input[name="out"]')]
+const [, outSource, outLocal] = outModes
+const outSourceLabel = $('out-source')
+// Show in's pick as the user made it, kept apart from the checked radio since Source can be hidden. Not saved, so a
+// reload starts on Source
+let outChoice = outSource
 const results = $<HTMLDivElement>('results')
 
 // From vite.config.ts at build time
@@ -164,6 +169,10 @@ function update(): void {
   const inLabel =
     parsed.zoneLabel ?? (inZoneValue in ABBREVIATIONS && parsed.dt.zone.equals(inputZone) ? inZoneValue : undefined)
   $('source-zone').textContent = inLabel ?? parsed.dt.zoneName
+  // Source and Local naming the same zone is one choice, so Source goes and Local stands in for it until they differ
+  const sameZone = $('source-zone').textContent === userZone
+  outSourceLabel.hidden = sameZone
+  ;(sameZone && outChoice === outSource ? outLocal : outChoice).checked = true
   // Show in's box with nothing valid in it falls back to the source zone
   const mode = outModes.find((radio) => radio.checked)?.value
   const out = mode === 'zone' ? zoneOf(outZone) : mode === 'local' ? userZone : undefined
@@ -172,9 +181,11 @@ function update(): void {
   render(sections, parsed.format)
 }
 
+for (const radio of outModes) radio.addEventListener('input', () => (outChoice = radio))
 for (const el of [input, order, year, inZone, outZone, ...outModes]) el.addEventListener('input', update)
 // Going to Show in's box picks it
 outZone.addEventListener('focus', () => {
+  outChoice = outPick
   outPick.checked = true
   update()
 })
