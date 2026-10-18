@@ -2,7 +2,7 @@ import { FixedOffsetZone, IANAZone } from 'luxon'
 import { combobox } from './combobox'
 import './dweet'
 import './js1k'
-import { ABBREVIATIONS, formats, type Order, parse, type Section } from './time'
+import { ABBREVIATIONS, eraYear, formats, type Order, parse, type Section } from './time'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const input = $<HTMLInputElement>('input')
@@ -10,9 +10,18 @@ const backdrop = $<HTMLSpanElement>('backdrop-text')
 const ambiguity = $<HTMLParagraphElement>('ambiguity')
 const orderBox = $<HTMLDivElement>('order-box')
 const order = $<HTMLSelectElement>('order')
+const yearBox = $<HTMLDivElement>('year-box')
+const year = $<HTMLSelectElement>('year')
 const zoneBox = $<HTMLDivElement>('zone-box')
 const inZone = $<HTMLInputElement>('in-zone')
 const outZone = $<HTMLInputElement>('out-zone')
+const outPick = $<HTMLInputElement>('out-pick')
+const outModes = [...document.querySelectorAll<HTMLInputElement>('input[name="out"]')]
+const [, outSource, outLocal] = outModes
+const outSourceLabel = $('out-source')
+// Show in's pick as the user made it, kept apart from the checked radio since Source can be hidden. Not saved, so a
+// reload starts on Source
+let outChoice = outSource
 const results = $<HTMLDivElement>('results')
 
 // From vite.config.ts at build time
@@ -70,6 +79,7 @@ combobox(outZone, zoneOptions)
 const toZone = (name: string) =>
   name in ABBREVIATIONS ? FixedOffsetZone.instance(ABBREVIATIONS[name]) : IANAZone.create(name)
 inZone.value = userZone
+$('local-zone').textContent = userZone
 let inZoneValue = userZone
 
 // The zone boxes are free text searching their list; only an exact (any case) name counts
@@ -79,8 +89,7 @@ function lookup(names: string[]): (box: HTMLInputElement) => string | undefined 
 }
 const zoneOf = lookup([...zones, ...abbreviations])
 // Focusing a zone box empties it, its zone kept as the placeholder, so its list starts unfiltered. Leaving without
-// typing puts the zone back, otherwise the box is tidied to the zone in use: the last valid one, or empty (= the
-// input's zone) for Show in
+// typing puts the zone back, otherwise the box is tidied to the zone in use: the last valid one, or empty for Show in
 for (const box of [inZone, outZone]) {
   let saved = ''
   let placeholder = ''
@@ -96,7 +105,7 @@ for (const box of [inZone, outZone]) {
     box.placeholder = placeholder
     if (!edited) box.value = saved
     else box.value = box === inZone ? inZoneValue : (zoneOf(outZone) ?? '')
-    if (box === outZone) update() // refreshes Show in's placeholder
+    if (box === outZone) update()
   })
 }
 
@@ -138,12 +147,15 @@ input.addEventListener('scroll', () => {
 function update(): void {
   inZoneValue = zoneOf(inZone) ?? inZoneValue
   const inputZone = toZone(inZoneValue)
-  const parsed = parse(input.value, order.value as Order, inputZone)
+  const parsed = parse(input.value, order.value as Order, inputZone, undefined, Number(year.value))
   const [start, end] = parsed?.understood ?? [0, 0]
   highlight(start, end)
   orderBox.hidden = !parsed?.orderAmbiguous
+  yearBox.hidden = !parsed?.years
   zoneBox.hidden = !parsed?.zoneAmbiguous
-  ambiguity.hidden = orderBox.hidden && zoneBox.hidden
+  ambiguity.hidden = orderBox.hidden && yearBox.hidden && zoneBox.hidden
+  // The century choices are labelled with the years they give
+  for (const option of year.options) option.textContent = parsed?.years ? eraYear(parsed.years[option.index]) : ''
   // An empty box shows nothing, not an error
   if (!input.value.trim()) {
     render([])
@@ -156,14 +168,27 @@ function update(): void {
   // An abbreviation names its fixed offset, whether the input wrote it or it was picked as the input zone
   const inLabel =
     parsed.zoneLabel ?? (inZoneValue in ABBREVIATIONS && parsed.dt.zone.equals(inputZone) ? inZoneValue : undefined)
-  outZone.placeholder = `Input timezone (${inLabel ?? parsed.dt.zoneName})`
-  const out = zoneOf(outZone)
+  $('source-zone').textContent = inLabel ?? parsed.dt.zoneName
+  // Source and Local naming the same zone is one choice, so Source goes and Local stands in for it until they differ
+  const sameZone = $('source-zone').textContent === userZone
+  outSourceLabel.hidden = sameZone
+  ;(sameZone && outChoice === outSource ? outLocal : outChoice).checked = true
+  // Show in's box with nothing valid in it falls back to the source zone
+  const mode = outModes.find((radio) => radio.checked)?.value
+  const out = mode === 'zone' ? zoneOf(outZone) : mode === 'local' ? userZone : undefined
   const dt = out ? parsed.dt.setZone(toZone(out)) : parsed.dt
   const sections = formats(dt, undefined, out ? (out in ABBREVIATIONS ? out : undefined) : inLabel)
   render(sections, parsed.format)
 }
 
-for (const el of [input, order, inZone, outZone]) el.addEventListener('input', update)
+for (const radio of outModes) radio.addEventListener('input', () => (outChoice = radio))
+for (const el of [input, order, year, inZone, outZone, ...outModes]) el.addEventListener('input', update)
+// Going to Show in's box picks it
+outZone.addEventListener('focus', () => {
+  outChoice = outPick
+  outPick.checked = true
+  update()
+})
 
 // Start on now, ready to be typed over. Escape or Enter goes back to the time box, selected; Enter in a select is
 // left to open it
