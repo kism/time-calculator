@@ -14,16 +14,16 @@
     "format": "biome check --write"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15",
-    "@cloudflare/vite-plugin": "^1.64.0",
+    "@biomejs/biome": "^2.6.2",
+    "@cloudflare/vite-plugin": "^1.65.0",
     "@types/luxon": "3.7.6",
     "@types/node": "26.6.5",
     "@types/three": "^0.186.0",
     "@vitest/coverage-v8": "^5.0.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4",
+    "vite": "^8.3.5",
     "vitest": "^5.0.5",
-    "wrangler": "^4.151.1"
+    "wrangler": "^4.152.0"
   },
   "dependencies": {
     "chrono-node": "2.10.3",
