@@ -14,20 +14,20 @@
     "format": "biome check --write"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.15",
-    "@cloudflare/vite-plugin": "^1.64.0",
+    "@biomejs/biome": "^2.6.4",
+    "@cloudflare/vite-plugin": "^1.66.0",
     "@types/luxon": "3.7.6",
-    "@types/node": "26.6.5",
-    "@types/three": "^0.186.0",
+    "@types/node": "26.6.6",
+    "@types/three": "^0.187.0",
     "@vitest/coverage-v8": "^5.0.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.4",
+    "vite": "^8.3.5",
     "vitest": "^5.0.5",
-    "wrangler": "^4.151.1"
+    "wrangler": "^4.156.0"
   },
   "dependencies": {
     "chrono-node": "2.10.3",
     "luxon": "3.7.2",
-    "three": "^0.186.1"
+    "three": "^0.187.0"
   }
 }
