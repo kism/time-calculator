@@ -28,10 +28,10 @@ See [README_dev.md](README_dev.md) for testing, building, previewing and deployi
 
 ## Workflows
 
-| Workflow | Runs |
-| --- | --- |
-| `lint.yml` | Biome |
-| `check_types.yml` | `tsc` |
-| `test.yml` | Vitest with coverage, uploaded to Codecov |
-| `build.yml` | `pnpm build` |
+| Workflow                   | Runs                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `lint.yml`                 | Biome                                                                                   |
+| `check_types.yml`          | `tsc`                                                                                   |
+| `test.yml`                 | Vitest with coverage, uploaded to Codecov                                               |
+| `build.yml`                | `pnpm build`                                                                            |
 | `dependabot_automerge.yml` | Merges minor and patch updates to chrono-node and luxon once lint, build and tests pass |

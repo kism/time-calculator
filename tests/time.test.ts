@@ -15,6 +15,13 @@ describe('parse', () => {
     expect(iso('9 Oct 2026 10:00 EST')).toBe('2026-10-09T10:00:00.000-05:00')
   })
 
+  it("reads syslog's microseconds and the offset after them", () => {
+    const p = parse('2026-11-30T09:07:26.191586+08:00', 'MDY', 'Australia/Sydney', now)
+    expect(p?.dt.toISO()).toBe('2026-11-30T09:07:26.191+08:00')
+    expect([p?.zoneAmbiguous, p?.understood, p?.format]).toEqual([false, [0, 32], 'ISO 8601'])
+    expect(parse('2026-11-30T09:07:26.191586', 'MDY', 'UTC', now)?.zoneAmbiguous).toBe(true)
+  })
+
   it('puts a bare wall time in the input zone and flags it', () => {
     const p = parse('2026-10-09 10:00', 'MDY', 'Australia/Sydney', now)
     expect(p?.dt.toISO()).toBe('2026-10-09T10:00:00.000+11:00')

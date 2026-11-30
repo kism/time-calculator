@@ -109,6 +109,22 @@ export function parse(
     }
   }
 
+  // chrono's ISO pattern takes at most three fraction digits, so it stops short of syslog's microseconds and drops the
+  // offset after them. Luxon reads any number of digits; past milliseconds they're cut, as Luxon can't hold them
+  if (/^\d{4}-\d\d-\d\dT/.test(s)) {
+    const dt = DateTime.fromISO(s, { zone, setZone: true })
+    if (dt.isValid) {
+      const utc = /Z$/i.test(s)
+      return {
+        dt,
+        orderAmbiguous: false,
+        zoneAmbiguous: !utc && !/[+-]\d\d(:?\d\d)?$/.test(s),
+        understood: all,
+        format: utc ? 'ISO 8601 UTC' : 'ISO 8601',
+      }
+    }
+  }
+
   // chrono's en parser reads 10/09 as MM/DD, en.GB as DD/MM; everything else they read the same
   // The abbreviation table overrides chrono's own, which reads Newfoundland's NST and NDT an hour off
   // The reference is now in the input zone, so "tomorrow" is the input zone's tomorrow
