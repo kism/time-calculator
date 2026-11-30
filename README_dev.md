@@ -34,7 +34,7 @@ Vite doesn't typecheck, so `pnpm build` runs `pnpm typecheck` first.
 
 ### Build-time values
 
-`scripts/build.sh` sets `VITE_SOURCE` to `<repo> @ <sha>`, which ends up in an HTML comment at the top of the page.
+`scripts/build.sh` sets `VITE_SOURCE` to `<repo> @ <sha>`, which ends up in an HTML comment at the top of the page and as a commit link in the footer.
 `.env.development` is the fallback for `pnpm dev`. `VITE_FAVICON` picks the red dev favicon under `pnpm dev`
 (`.env.development`) and the real one in builds (`.env.production`).
 

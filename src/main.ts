@@ -29,15 +29,25 @@ const liveBox = $<HTMLLabelElement>('live-box')
 
 // From vite.config.ts at build time
 declare const __LIBRARIES__: { name: string; version: string; date: string }[]
+// build.sh sets VITE_SOURCE to "<remote> @ <sha>"; the dev server's fallback has no " @ " and is shown as it is
+// ponytail: the commit link assumes a GitHub-style https remote, which CI's is
+const [remote, sha] = import.meta.env.VITE_SOURCE.split(' @ ')
+const repo = remote.replace(/\.git$/, '')
+// Segments are split by an em space, wider than the spaces inside them
 $('footer').append(
-  'Parsing and timezones by ',
-  ...__LIBRARIES__.flatMap(({ name, version, date }, i) => [
-    i ? ' and ' : '',
+  sha
+    ? Object.assign(document.createElement('a'), {
+        href: `${repo}/commit/${sha}`,
+        textContent: `${repo.replace(/^https?:\/\//, '')} @ ${sha.slice(0, 7)}`,
+      })
+    : remote,
+  ...__LIBRARIES__.flatMap(({ name, version, date }) => [
+    ' ',
     Object.assign(document.createElement('a'), {
       href: `https://www.npmjs.com/package/${name}/v/${version}`,
       textContent: `${name} ${version}`,
     }),
-    date ? ` (released ${date})` : '',
+    date ? ` (${date})` : '',
   ]),
 )
 
