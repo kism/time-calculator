@@ -42,5 +42,5 @@ runs `pnpm typecheck` first. See README_dev.md for deploying. Dependabot PRs for
 ## Conventions
 
 - Biome: single quotes, no semicolons, 120-column lines, 2-space indent.
-- Comments explain *why* in plain prose. Deliberate shortcuts are marked `ponytail:` and name their limit.
+- Comments explain _why_ in plain prose. Deliberate shortcuts are marked `ponytail:` and name their limit.
 - The page targets ES2022 (`Intl.supportedValuesOf`), so don't use newer APIs in `src/`. Tests run in Node and may.
