@@ -17,8 +17,8 @@
     "@biomejs/biome": "^2.6.9",
     "@cloudflare/vite-plugin": "^1.70.2",
     "@types/luxon": "3.7.6",
-    "@types/node": "26.6.5",
-    "@types/three": "^0.186.0",
+    "@types/node": "26.6.11",
+    "@types/three": "^0.187.0",
     "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
@@ -28,6 +28,6 @@
   "dependencies": {
     "chrono-node": "2.10.3",
     "luxon": "3.7.2",
-    "three": "^0.186.1"
+    "three": "^0.187.0"
   }
 }
