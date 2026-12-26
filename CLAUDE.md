@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-A static, single-page time converter: paste a time in any format and get it back in many formats. No framework, no backend. It's deployed to Cloudflare Workers as an assets-only Worker built by the Cloudflare Vite plugin (`wrangler.jsonc`). Pushing to the repo deploys it, with preview URLs for other branches.
+A static, single-page time converter: paste a time in any format and get it back in many formats. No framework, no backend. It's deployed to Cloudflare Workers as an assets-only Worker built by the Cloudflare Vite plugin (`cloudflare.config.ts`, managed by the `cf` CLI). Pushing to the repo deploys it, with preview URLs for other branches.
 
 ## Commands
 
@@ -13,7 +13,7 @@ pnpm test                       # vitest run
 pnpm test -t 'midnight'         # single test by name
 pnpm lint                       # biome check (pnpm format to fix)
 pnpm typecheck                  # tsc, then tsc -p tests
-pnpm build                      # scripts/build.sh: typecheck, then vite build
+pnpm build                      # scripts/build.sh: typecheck, then cf build (vite build)
 scripts/run-ci-local.sh         # everything CI runs
 ```
 
